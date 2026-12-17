@@ -19,8 +19,6 @@ excluir_global:
   - '\bcopia\b'
   - '\(formulas\)'
   - 'antiguo'
-  - '[\\/]restaurante[\\/]'     # PENDIENTE decisión: 88 facturadores de ~100 MB
-  - 'facturador restaurantes 2\.0'
 
 # Regla de precedencia: cuando el mismo registro llega en varios archivos, gana el de mayor prioridad.
 # Se evalúa sobre la ruta relativa normalizada; la primera coincidencia define la prioridad.
