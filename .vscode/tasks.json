@@ -1,0 +1,98 @@
+{
+  // Terminal > Ejecutar tarea... (o Ctrl+Shift+P > "Tasks: Run Task")
+  "version": "2.0.0",
+  "options": { "env": { "PYTHONIOENCODING": "utf-8" } },
+  "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+  "tasks": [
+    {
+      "label": "1. Instalar (una sola vez)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\instalar.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Simular: ver qué archivos leería",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\ihungo-etl.exe correr --simular",
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Prueba con 5 archivos",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\ihungo-etl.exe correr --limite 5",
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Correr ETL (incremental)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\correr.ps1",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "5. Correr ETL completo (relee todo)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\correr.ps1 --completo",
+      "problemMatcher": []
+    },
+    {
+      "label": "Estado de la base",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\ihungo-etl.exe estado",
+      "problemMatcher": []
+    },
+    {
+      "label": "Recibir lote JSON",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\ihungo-etl.exe recibir-json \"${input:archivoJson}\" --contrato ${input:contrato} --transformar",
+      "problemMatcher": []
+    },
+    {
+      "label": "Levantar PostgreSQL (Docker)",
+      "type": "shell",
+      "command": "docker compose up -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "Detener PostgreSQL (los datos se conservan)",
+      "type": "shell",
+      "command": "docker compose stop",
+      "problemMatcher": []
+    },
+    {
+      "label": "Respaldar la base",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\respaldar.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Programar corrida diaria 6:30 a. m.",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\programar_tarea.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Pruebas automáticas",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\pytest.exe -q",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Regenerar modelo, gobernanza y documentación",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\python.exe modelo\\generar.py; .\\.venv\\Scripts\\python.exe gobierno\\generar.py; .\\.venv\\Scripts\\python.exe docs\\generar_docs.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "RECREAR la base desde cero (borra la base, no los Excel)",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\ihungo-etl.exe iniciar-base --forzar",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    { "id": "archivoJson", "type": "promptString", "description": "Ruta del lote JSON", "default": "C:\\ihungo-etl\\entrada\\lote.json" },
+    { "id": "contrato", "type": "pickString", "description": "Contrato", "options": ["pedidos_wuala"], "default": "pedidos_wuala" }
+  ]
+}

@@ -107,7 +107,7 @@ D = {
  ("meta_lote","filas_cargadas"): "Cantidad de registros que llegaron al modelo después de limpiar y deduplicar. La diferencia con las recibidas debe explicarse con rechazos o duplicados.",
  ("meta_lote","filas_rechazadas"): "Cantidad de registros que fueron a cuarentena por no cumplir una regla de calidad. Si supera el umbral acordado, el lote completo se detiene.",
  ("meta_lote","cargado_en"): "Fecha y hora en que el ETL terminó de procesar el lote.",
- ("meta_lote","estado_carga"): "Resultado de la carga: OK (cargado), RECHAZADO (no cumplió el contrato o las reglas de calidad) u OMITIDO (por la regla de precedencia o por estar repetido).",
+ ("meta_lote","estado_carga"): "Ciclo de vida del lote: PENDIENTE (registrado, aún no leído), EXTRAIDO (copiado a raw), OK (integrado al modelo), OMITIDO (el archivo no tiene ninguna hoja reconocida), RECHAZADO (no se pudo leer o no cumplió su contrato) o REEMPLAZADO (llegó una versión corregida del mismo archivo y sus filas se borraron).",
  # ---------------- map_codigo_fuente
  ("map_codigo_fuente","mapeo_id"): "Número interno de cada equivalencia de código.",
  ("map_codigo_fuente","entidad"): "Qué se está traduciendo: PDV, CLIENTE, ASOCIADO, SERVICIO o PROGRAMA. Indica en qué dimensión hay que buscar id_interno.",

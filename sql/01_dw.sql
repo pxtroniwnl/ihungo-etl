@@ -188,7 +188,7 @@ COMMENT ON COLUMN meta_lote.filas_recibidas IS 'Cantidad de registros que traía
 COMMENT ON COLUMN meta_lote.filas_cargadas IS 'Cantidad de registros que llegaron al modelo después de limpiar y deduplicar. La diferencia con las recibidas debe explicarse con rechazos o duplicados.';
 COMMENT ON COLUMN meta_lote.filas_rechazadas IS 'Cantidad de registros que fueron a cuarentena por no cumplir una regla de calidad. Si supera el umbral acordado, el lote completo se detiene.';
 COMMENT ON COLUMN meta_lote.cargado_en IS 'Fecha y hora en que el ETL terminó de procesar el lote.';
-COMMENT ON COLUMN meta_lote.estado_carga IS 'Resultado de la carga: OK (cargado), RECHAZADO (no cumplió el contrato o las reglas de calidad) u OMITIDO (por la regla de precedencia o por estar repetido).';
+COMMENT ON COLUMN meta_lote.estado_carga IS 'Ciclo de vida del lote: PENDIENTE (registrado, aún no leído), EXTRAIDO (copiado a raw), OK (integrado al modelo), OMITIDO (el archivo no tiene ninguna hoja reconocida), RECHAZADO (no se pudo leer o no cumplió su contrato) o REEMPLAZADO (llegó una versión corregida del mismo archivo y sus filas se borraron).';
 COMMENT ON TABLE meta_lote IS 'El registro de cada entrega de datos (un Excel, un JSON o una llamada a una API): de dónde vino, con qué contrato y si se cargó bien.';
 
 CREATE TABLE map_codigo_fuente (

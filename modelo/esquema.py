@@ -137,7 +137,7 @@ tabla("meta_lote", "Metadatos",
     ("filas_cargadas", "INTEGER", "", "Registros que entraron al modelo", "<= filas_recibidas", "INT"),
     ("filas_rechazadas", "INTEGER", "", "Registros enviados a cuarentena", ">= 0", "INT"),
     ("cargado_en", "TIMESTAMP", "", "Momento de carga", "", "INT"),
-    ("estado_carga", "VARCHAR(15)", "", "Resultado", "OK | RECHAZADO | OMITIDO", "INT"),
+    ("estado_carga", "VARCHAR(15)", "", "Resultado", "PENDIENTE | EXTRAIDO | OK | OMITIDO | RECHAZADO | REEMPLAZADO", "INT"),
 ])
 
 tabla("map_codigo_fuente", "Metadatos",

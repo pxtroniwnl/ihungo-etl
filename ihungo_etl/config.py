@@ -16,7 +16,7 @@ def cargar_env(ruta: Path | None = None):
     ruta = ruta or RAIZ_REPO / ".env"
     if not ruta.exists():
         return
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
+    for linea in ruta.read_text(encoding="utf-8-sig").splitlines():
         linea = linea.strip()
         if not linea or linea.startswith("#") or "=" not in linea:
             continue

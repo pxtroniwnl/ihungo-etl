@@ -17,9 +17,11 @@ Write-Host "2/5 Archivo .env (claves locales; nunca se sube a Git)..."
 if (-not (Test-Path .env)) {
     $clave = Aleatorio 24
     $sal = Aleatorio 48
-    (Get-Content .env.example) `
+    $lineas = (Get-Content .env.example) `
         -replace 'cambia-esta-clave', $clave `
-        -replace 'pon-aqui-una-frase-larga-y-secreta', $sal | Set-Content .env -Encoding UTF8
+        -replace 'pon-aqui-una-frase-larga-y-secreta', $sal
+    # UTF-8 sin BOM: Docker y Python leen el archivo sin caracteres extraños
+    [System.IO.File]::WriteAllLines((Join-Path (Get-Location) ".env"), [string[]]$lineas)
     Write-Host "   .env creado con clave y sal al azar. GUARDA una copia de IHUNGO_SAL_CEDULA en un lugar seguro:"
     Write-Host "   si se pierde, las cédulas ya cargadas no se podrán volver a cruzar."
 } else { Write-Host "   .env ya existe, no se toca." }

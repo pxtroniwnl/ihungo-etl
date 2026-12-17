@@ -1,0 +1,35 @@
+{
+  // Ejecutar y depurar (F5). Lee las claves de .env. Puedes poner puntos de interrupción en ihungo_etl/*.py
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ETL: simular",
+      "type": "debugpy", "request": "launch", "module": "ihungo_etl",
+      "args": ["correr", "--simular"], "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal", "justMyCode": true
+    },
+    {
+      "name": "ETL: correr (incremental)",
+      "type": "debugpy", "request": "launch", "module": "ihungo_etl",
+      "args": ["correr"], "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal", "justMyCode": true
+    },
+    {
+      "name": "ETL: correr una familia",
+      "type": "debugpy", "request": "launch", "module": "ihungo_etl",
+      "args": ["correr", "--familia", "${input:familia}"], "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal"
+    },
+    {
+      "name": "ETL: estado",
+      "type": "debugpy", "request": "launch", "module": "ihungo_etl",
+      "args": ["estado"], "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal"
+    },
+    {
+      "name": "Pruebas (pytest)",
+      "type": "debugpy", "request": "launch", "module": "pytest",
+      "args": ["-q"], "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    { "id": "familia", "type": "pickString", "description": "Familia de archivos",
+      "options": ["liq_quincenal", "liq_quincenal_2024_domi", "liq_quincenal_2024_alis", "allocator", "pedidos_wuala", "pedidos_explat", "parametros"] }
+  ]
+}

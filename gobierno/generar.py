@@ -131,6 +131,7 @@ def permisos():
     o.append("COMMIT;")
     return "\n".join(o) + "\n"
 
-(AQUI.parent / "sql" / "04_catalogo.sql").write_text(catalogo(), encoding="utf-8")
-(AQUI.parent / "sql" / "05_permisos.sql").write_text(permisos(), encoding="utf-8")
-print("ok", sum(len(v["cols"]) for v in T.values()), "columnas,", len(REGLAS), "reglas")
+if __name__ == "__main__":
+    (AQUI.parent / "sql" / "04_catalogo.sql").write_text(catalogo(), encoding="utf-8")
+    (AQUI.parent / "sql" / "05_permisos.sql").write_text(permisos(), encoding="utf-8")
+    print("ok", sum(len(v["cols"]) for v in T.values()), "columnas,", len(REGLAS), "reglas")

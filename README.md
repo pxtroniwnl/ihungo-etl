@@ -2,8 +2,18 @@
 
 ETL de facturación y liquidación de ihungo. Lee los Excel históricos (2024-2026) de Google Drive y los lotes JSON de fuentes nuevas, y los consolida en PostgreSQL 16 con un modelo estrella (v2.2) y gobernanza de datos generada por el propio ETL.
 
-- **Modelo de datos:** `docs/modelo_estrella.html` (diagrama, diccionario y reglas)
-- **Arquitectura:** `docs/arquitectura_etl.html` (de dónde sale cada dato y el paso a paso)
+**Documentación completa en [`docs/`](docs/README.md):**
+
+- [arquitectura](docs/01_arquitectura.md);
+- [flujo de datos y linaje por columna](docs/02_flujo_datos.md);
+- [paso a paso](docs/03_paso_a_paso.md);
+- [modelo](docs/04_modelo_datos.md);
+- [diccionario](docs/05_diccionario_datos.md);
+- [gobernanza](docs/06_gobernanza.md);
+- [fuentes nuevas](docs/07_fuentes_nuevas.md);
+- [operación](docs/08_operacion.md);
+- [decisiones y pendientes](docs/09_decisiones_y_pendientes.md);
+- [correrlo en Visual Studio Code](docs/10_correr_en_vscode.md), paso a paso con tareas de un clic.
 
 ## Reglas que el ETL nunca rompe
 
@@ -14,6 +24,8 @@ ETL de facturación y liquidación de ihungo. Lee los Excel históricos (2024-20
 5. **Nada de datos en Git:** `.env`, `*.xlsx`, `*.csv`, `datos/`, `entrada/`, `logs/` y `respaldos/` están en `.gitignore`.
 
 ## Instalación (Windows, una vez)
+
+> ¿Usas Visual Studio Code? Sigue [esta guía](docs/10_correr_en_vscode.md): todo se hace con tareas desde el menú **Terminal → Ejecutar tarea**.
 
 Requisitos: Docker Desktop, Python 3.11 o superior y Google Drive para escritorio con la unidad `G:` sincronizada.
 
