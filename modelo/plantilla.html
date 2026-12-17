@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo de datos facturación y liquidación</title>
+<meta name="claude:search" content="Documentación técnica del modelo de datos dimensional para consolidar facturación y liquidación de domicilios 2024 a 2026. Incluye diagrama entidad-relación con llaves y cardinalidades, marco de gobernanza de datos, reglas de calidad, linaje, y diccionario de datos por tabla con explicación sencilla. Parecido a una especificación de data warehouse tipo Kimball.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#eef1f3,#1f2428);--steel:light-dark(#d5dbe0,#2b3238);--ink:light-dark(#0b0d0f,#eef1f3);--soft:light-dark(#4a535b,#a9b3bb);--red:light-dark(#c81e14,#ff5a4e);--line:light-dark(#5d6870,#8a959e);--hd:light-dark(#0b0d0f,#e9edf0);--hdi:light-dark(#ffffff,#0b0d0f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);max-width:24ch}
+h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:10px}
+h3{font-size:19px}
+p{margin:0 0 12px;max-width:75ch}
+code{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+html{scroll-padding-top:72px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+header{background:var(--steel);padding:34px 0 22px}
+.sub{color:var(--soft);font-size:17px;margin-top:10px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 0;padding:0;list-style:none;font-size:14px}
+.facts b{display:block;font-family:"Inter Tight",sans-serif;font-size:22px}
+nav.top{position:static;background:var(--bg);border-bottom:1px solid var(--steel)}
+@media(min-width:900px){nav.top{position:sticky;top:0;z-index:5}}
+nav .scroll{display:flex;gap:22px;white-space:nowrap;padding:12px 0;font-size:14px;font-weight:500}
+nav a,.tn a{color:var(--ink)}
+section{padding:44px 0;border-bottom:1px solid var(--steel)}
+.lead{font-size:18px;max-width:80ch}
+.er{background:var(--panel);border:1px solid var(--steel);border-radius:4px;padding:12px}
+.er svg{display:block;min-width:1100px;width:100%;height:auto}
+svg text{font-family:Inter,sans-serif;fill:var(--ink)}
+.ent .box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.ent .hd{fill:var(--hd)}
+.ent.d .hd{fill:var(--steel)}
+.ent.m .hd{fill:var(--panel)}
+.ent .tn{font:600 14px "IBM Plex Mono",monospace;fill:var(--hdi)}
+.ent .tt{font-size:10px;font-weight:600;fill:var(--hdi);opacity:.75}
+.ent.d .tn,.ent.d .tt,.ent.m .tn,.ent.m .tt{fill:var(--ink)}
+.ent .cn{font:12px "IBM Plex Mono",monospace}
+.ent .cn.pk{font-weight:600}
+.ent .ty{font:11px "IBM Plex Mono",monospace;fill:var(--soft)}
+.ent .bd{font:600 9.5px Inter,sans-serif;fill:var(--soft)}
+.ent .bd.pk{fill:var(--red)}
+.ent .bd.uk{fill:var(--ink)}
+.ent .more{font-size:11px;font-style:italic;fill:var(--soft)}
+.ent .sep{stroke:var(--steel);stroke-width:1}
+.rel{stroke:var(--line);stroke-width:1.3;fill:none}
+.dot{fill:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:12px;font-size:14px;color:var(--soft)}
+.legend span b{color:var(--ink);font-family:"IBM Plex Mono",monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 26px;margin-top:14px}
+.card{border-top:3px solid var(--ink);padding-top:10px}
+.card.r{border-color:var(--red)}
+.card h3{font-size:17px;margin-bottom:4px}
+.card p{font-size:15px;margin:0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--steel);vertical-align:top}
+th{font-size:12.5px;color:var(--soft);font-weight:600;background:var(--panel)}
+.cl{font-size:12px;font-weight:600;padding:2px 7px;border-radius:3px;white-space:nowrap;background:var(--panel)}
+.cl.conf{background:var(--steel)}
+.cl.pii{background:var(--red);color:#fff}
+.ent-doc{border:1px solid var(--steel);border-radius:4px;padding:18px;margin-top:18px}
+.ent-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ent-head code{font-size:20px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:3px;background:var(--steel)}
+.tag.hech{background:var(--hd);color:var(--hdi)}
+.eli5{background:var(--panel);border-left:3px solid var(--red);padding:10px 14px;margin:12px 0;max-width:none}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 22px;margin:0 0 12px;font-size:14px}
+.meta dt{color:var(--soft);font-size:12.5px;font-weight:600}
+.meta dd{margin:0}
+.tn{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.tn a{font-family:"IBM Plex Mono",monospace;font-size:13px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}
+.step{background:var(--panel);padding:12px 14px;border-radius:3px;font-size:14px}
+.step b{display:block;font-family:"Inter Tight",sans-serif;font-size:16px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:600}.stack td:empty{display:none}}
+table.dict td:nth-child(1) code,table.dict td:nth-child(2) code{white-space:nowrap}table.dict td:nth-child(4){min-width:380px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>Modelo de datos de facturación y liquidación</h1>
+  <p class="sub">Especificación del data warehouse que consolida pedidos, turnos, pagos y cobros de 2024 a 2026 en PostgreSQL. Modelo dimensional (constelación de hechos, metodología Kimball) con gobernanza y diccionario.</p>
+  <ul class="facts">
+   <li><b>v2.2</b>Versión del modelo</li>
+   <li><b>Propuesta</b>Estado: en revisión</li>
+   <li><b>4</b>Tablas de hechos</li>
+   <li><b>{{NTABLAS}}</b>Tablas en total</li>
+   <li><b>{{NCOLS}}</b>Columnas documentadas</li>
+   <li><b>16 dic 2026</b>Última actualización</li>
+  </ul>
+ </div>
+</header>
+<nav class="top"><div class="wrap"><div class="scroll"><a href="#er">Diagrama ER</a><a href="#conceptos">Conceptos en simple</a><a href="#gobernanza">Gobernanza</a><a href="#calidad">Calidad</a><a href="#linaje">Linaje</a><a href="#seguridad">Seguridad y privacidad</a><a href="#convenciones">Convenciones</a><a href="#diccionario">Diccionario</a></div></div></nav>
+
+<section id="er">
+ <div class="wrap">
+  <h2>Diagrama entidad-relación</h2>
+  <p class="lead">Las cuatro tablas de hechos están en el centro. Arriba están las dimensiones que comparten todos los procesos y abajo las de servicio, persona, tarifa y metadatos. Cada línea es una relación uno a muchos: una fila de la dimensión se relaciona con muchas filas del hecho.</p>
+  <div class="er scroll">{{DIAGRAMA}}</div>
+  <div class="legend">
+   <span><b>PK</b> llave primaria</span><span><b>FK</b> llave foránea</span><span><b>UK</b> llave natural única (código de pedido, id de turno, código PDV)</span>
+   <span><b>‖</b> lado "uno" (dimensión)</span><span><b>pata de gallo</b> lado "muchos" (hecho)</span><span>Los hechos muestran sus llaves y sus columnas principales; la lista completa está en el diccionario.</span>
+  </div>
+  <p style="margin-top:14px;font-size:15px;color:var(--soft)">Relaciones con rol: <code>fact_pedido</code> se une dos veces a <code>dim_asociado</code>, una por el domiciliario (<code>asociado_id</code>) y otra por el alistador (<code>asociado_alistador_id</code>). <code>fact_facturacion</code> no se une a <code>dim_asociado</code>, porque el cobro al cliente no baja al nivel de persona. Los archivos SQL de creación de tablas están en <code>etl/modelo/ddl_postgres.sql</code>.</p>
+ </div>
+</section>
+
+<section id="conceptos">
+ <div class="wrap">
+  <h2>Conceptos en simple</h2>
+  <div class="grid">
+   <div class="card r"><h3>Tabla de hechos</h3><p>Un cuaderno donde se anota cada cosa que pasó, con sus números. "Se entregó el pedido 6201536 en 42 minutos y se cobraron $11.430."</p></div>
+   <div class="card r"><h3>Dimensión</h3><p>Una ficha que describe algo de lo que se habla en el cuaderno: la tienda, el día, la persona. Se escribe una sola vez y todos la consultan.</p></div>
+   <div class="card"><h3>Granularidad</h3><p>Qué representa exactamente una línea del cuaderno: un pedido, un turno, un día de pago. Si dos cuadernos tienen distinta granularidad, no se suman directo.</p></div>
+   <div class="card"><h3>Llave primaria (PK)</h3><p>El número de cédula de cada fila: la identifica sin confusión. Lo inventa la base y nunca cambia.</p></div>
+   <div class="card"><h3>Llave foránea (FK)</h3><p>Una flecha que apunta a la ficha de otra tabla. En el pedido no se escribe "STO 130 GUADALUPE", se escribe el número de su ficha.</p></div>
+   <div class="card"><h3>Llave natural (UK)</h3><p>El identificador que ya traen los sistemas, como el código de pedido WUALA… o el id de turno. Sirve para no cargar dos veces lo mismo.</p></div>
+   <div class="card"><h3>Uno a muchos</h3><p>Una tienda tiene muchos pedidos, pero cada pedido es de una sola tienda. En el diagrama, la pata de gallo marca el lado "muchos".</p></div>
+   <div class="card"><h3>Historia de cambios (SCD tipo 2)</h3><p>Cuando una tarifa cambia, no se borra la vieja. Se cierra con fecha y se abre una nueva. Así un pedido de 2024 usa el precio de 2024.</p></div>
+   <div class="card"><h3>Linaje</h3><p>El rastro de migas de pan: cada número de la base dice de qué entrega (Excel, JSON o API), hoja y fila salió.</p></div>
+   <div class="card"><h3>Contrato de datos</h3><p>El acuerdo por escrito con cada fuente: «te voy a mandar estos campos, con estos tipos, con esta llave». Si la fuente lo incumple, su entrega se rechaza antes de ensuciar la base.</p></div>
+   <div class="card"><h3>Tabla de equivalencias</h3><p>Un traductor: la tienda 130 se llama distinto en cada sistema, y esta tabla dice que todos esos nombres son la misma tienda.</p></div>
+   <div class="card"><h3>Bus de dimensiones</h3><p>Las dimensiones que comparten todos los hechos (cliente, fecha, tienda, programa). Son el idioma común que permite comparar lo cobrado con lo pagado.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="gobernanza">
+ <div class="wrap">
+  <h2>Gobernanza de datos</h2>
+  <p class="lead">Las reglas de quién decide, quién cuida y quién usa cada dato, para que la base sea confiable y no vuelva a desordenarse. Los nombres de los responsables están por asignar.</p>
+  <h3 style="margin-top:20px">Principios</h3>
+  <div class="grid">
+   <div class="card r"><h3>Originales intocables</h3><p>Los Excel en Google Drive solo se leen, nunca se modifican, mueven ni borran. El ETL tiene acceso de solo lectura.</p></div>
+   <div class="card"><h3>Una sola versión de la verdad</h3><p>Cada cifra oficial sale de la base. Los Excel quedan como fuente histórica y soporte.</p></div>
+   <div class="card"><h3>Trazabilidad total</h3><p>Ninguna fila entra sin lote, hoja o ruta y fila de origen.</p></div>
+   <div class="card"><h3>Toda fuente con contrato</h3><p>Una fuente nueva solo se conecta cuando tiene contrato de datos versionado, dueño y llave definida.</p></div>
+   <div class="card"><h3>Privacidad por diseño</h3><p>Los datos personales viven en una sola tabla con acceso restringido. El análisis usa llaves seudónimas.</p></div>
+   <div class="card"><h3>Mínimo privilegio</h3><p>Cada rol ve solo lo que necesita para su trabajo.</p></div>
+  </div>
+
+  <p style="margin-top:18px">Esta gobernanza no es solo un documento: el ETL la escribe en la base en cada corrida (esquema <code>gobierno</code>: catálogo, glosario, contratos, reglas de calidad, linaje, incidentes y permisos por rol). El detalle está en la página de arquitectura del ETL.</p>
+  <h3 style="margin-top:30px">Roles y responsabilidades por dominio</h3>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Dominio</th><th>Tablas</th><th>Dueño del dato (decide)</th><th>Administrador del dato (cuida la calidad)</th><th>Custodio técnico (opera la base)</th><th>Consumidores</th></tr></thead>
+   <tbody>
+    <tr><td>Facturación</td><td><code>fact_facturacion</code>, <code>dim_cliente</code></td><td>Líder de facturación</td><td>Analista de facturación</td><td>Equipo de datos/TI</td><td>Gerencia, finanzas, comercial</td></tr>
+    <tr><td>Liquidación</td><td><code>fact_liquidacion</code>, <code>dim_asociado</code></td><td>Líder de nómina/liquidaciones</td><td>Analista de liquidaciones</td><td>Equipo de datos/TI</td><td>Nómina, finanzas</td></tr>
+    <tr><td>Operación</td><td><code>fact_pedido</code>, <code>fact_turno</code>, <code>dim_pdv</code>, <code>dim_servicio</code></td><td>Líder de operaciones</td><td>Coordinador de operaciones</td><td>Equipo de datos/TI</td><td>Operaciones, gerencia</td></tr>
+    <tr><td>Comercial</td><td><code>dim_tarifa</code>, <code>dim_programa</code></td><td>Líder comercial</td><td>Analista de facturación</td><td>Equipo de datos/TI</td><td>Facturación, liquidación</td></tr>
+    <tr><td>Metadatos</td><td><code>meta_lote</code>, <code>map_codigo_fuente</code>, <code>dim_fecha</code></td><td>Responsable de datos</td><td>Equipo de datos</td><td>Equipo de datos/TI</td><td>Todos</td></tr>
+   </tbody>
+  </table>
+  </div>
+
+  <h3 style="margin-top:30px">Reglas de precedencia (qué versión manda)</h3>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Situación</th><th>Regla</th></tr></thead>
+   <tbody>
+    <tr><td>Mismo periodo en varios archivos de pago</td><td><code>(PAGO)</code> &gt; <code>CORRECCION</code> &gt; archivo base. Se ignoran <code>(FORMULAS)</code>, <code>COPIA</code>, <code>PRUEBA</code> y <code>ANTIGUO</code>.</td></tr>
+    <tr><td>Revisión de horas</td><td><code>(Validación)</code> &gt; <code>(Formulas)</code>.</td></tr>
+    <tr><td>Mismo pedido en varios archivos</td><td>Se deduplica por <code>codigo_pedido</code>: Facturador/Validador &gt; Liquidador &gt; Info.</td></tr>
+    <tr><td>Mismo turno en varios archivos</td><td>Se deduplica por <code>id_disponibilidad</code> y se queda la versión con estado final más reciente.</td></tr>
+    <tr><td>Mismo registro desde dos sistemas</td><td>Manda el sistema declarado como dueño en el contrato de datos. El otro queda solo para conciliar.</td></tr>
+    <tr><td>Registro reenviado con cambios</td><td>Se actualiza la fila por llave natural (por ejemplo un pedido que pasa a entregado) y se marca <code>actualizado_en</code>. La versión anterior queda en raw.</td></tr>
+    <tr><td>Hojas derivadas</td><td>No se cargan las tablas dinámicas, las hojas <code>TEXTO</code> ni los totales. Se usan solo para conciliar.</td></tr>
+   </tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section id="calidad">
+ <div class="wrap">
+  <h2>Reglas de calidad de datos</h2>
+  <p class="lead">Se revisan en cada carga. Si una regla de bloqueo falla, la carga se detiene. Si falla una regla de cuarentena, la fila queda aparte con el motivo.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Dimensión de calidad</th><th>Regla</th><th>Aplica a</th><th>Si falla</th></tr></thead>
+   <tbody>
+    <tr><td>Unicidad</td><td>Sin duplicados en <code>codigo_pedido</code>, <code>id_disponibilidad</code>, <code>codigo_pdv</code>, <code>cedula_hash</code></td><td>fact_pedido, fact_turno, dim_pdv, dim_asociado</td><td>Se deduplica con la regla de precedencia</td></tr>
+    <tr><td>Integridad referencial</td><td>Toda FK existe en su dimensión. Si no se reconoce, apunta al miembro <code>-1 desconocido</code></td><td>Todos los hechos</td><td>Cuarentena + alerta si supera 1 %</td></tr>
+    <tr><td>Completitud</td><td>Fecha, PDV, cliente y valor no nulos</td><td>Todos los hechos</td><td>Cuarentena</td></tr>
+    <tr><td>Validez</td><td>Horas entre 0 y 24, valores ≥ 0 (salvo descuentos), fechas entre 2024-01-01 y hoy</td><td>Hechos</td><td>Cuarentena</td></tr>
+    <tr><td>Consistencia</td><td>fin ≥ inicio. Diurnas + nocturnas = ejecutadas. Valor a cobrar = base + alta demanda</td><td>fact_pedido, fact_turno</td><td>Cuarentena</td></tr>
+    <tr><td>Conciliación</td><td>La suma cargada cuadra con el "Total a pagar" o "Total a cobrar" del Excel (diferencia de hasta $1.000 o 0,5 % por periodo, umbral por confirmar)</td><td>fact_liquidacion, fact_facturacion</td><td>Bloqueo del archivo + reporte</td></tr>
+    <tr><td>Vigencia</td><td>Las tarifas no se solapan para la misma combinación</td><td>dim_tarifa</td><td>Bloqueo</td></tr>
+    <tr><td>Oportunidad</td><td>Cada quincena cargada a más tardar 3 días después del corte</td><td>Todo</td><td>Alerta al administrador</td></tr>
+   </tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section id="linaje">
+ <div class="wrap">
+  <h2>Linaje y capas</h2>
+  <div class="flow">
+   <div class="step"><b>1. Origen</b>Excel en Google Drive (solo lectura), JSON o API con contrato</div>
+   <div class="step"><b>2. Registro</b><code>meta_lote</code>: fuente, contrato, sha256, periodo y estado</div>
+   <div class="step"><b>3. Staging</b><code>stg_*</code>: copia fiel de las hojas crudas</div>
+   <div class="step"><b>4. Limpieza</b>Tipos, nombres, PDV por código, deduplicación, reglas de calidad</div>
+   <div class="step"><b>5. Modelo</b><code>dw.dim_*</code> y <code>dw.fact_*</code></div>
+   <div class="step"><b>6. Consumo</b>Vistas para KPIs, Power BI y regresiones</div>
+  </div>
+  <p style="margin-top:14px">Toda fila de hechos guarda <code>lote_id</code>, <code>sistema_origen</code>, <code>id_origen</code>, <code>hoja_origen</code> y <code>fila_origen</code>, además de <code>cargado_en</code> y <code>actualizado_en</code>. Si el sha256 de un lote no cambió, no se vuelve a cargar. Si cambió, se recarga solo ese lote.</p>
+ </div>
+</section>
+
+<section id="seguridad">
+ <div class="wrap">
+  <h2>Seguridad y privacidad</h2>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Clasificación</th><th>Qué incluye</th><th>Quién accede</th></tr></thead>
+   <tbody>
+    <tr><td><span class="cl int">Interna</span></td><td>Fechas, PDV, cantidades, horas, estados</td><td>Todos los roles de la base</td></tr>
+    <tr><td><span class="cl conf">Confidencial</span></td><td>Tarifas, valores cobrados y pagados, márgenes, vínculo laboral</td><td>Analítica, facturación, nómina, gerencia</td></tr>
+    <tr><td><span class="cl pii">Restringida (dato personal)</span></td><td>Cédula y nombre (solo en <code>dim_asociado</code>)</td><td>Solo el rol nómina</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <div class="grid" style="margin-top:20px">
+   <div class="card"><h3>Roles de base de datos</h3><p><code>rol_etl</code> escribe. <code>rol_analitica</code> lee todo menos cédula y nombre, por medio de una vista. <code>rol_nomina</code> ve los datos personales. <code>rol_admin</code> administra.</p></div>
+   <div class="card"><h3>Seudonimización</h3><p>Los hechos solo guardan <code>asociado_id</code>. <code>cedula_hash</code> permite cruzar sin exponer la cédula.</p></div>
+   <div class="card"><h3>Lo que no se carga</h3><p>Correos, teléfonos y direcciones (archivo USUARIOS ACTIVOS) y nombres de clientes finales. No hacen falta para el análisis.</p></div>
+   <div class="card r"><h3>Marco legal</h3><p>Tratamiento de datos personales conforme a la Ley 1581 de 2012 y el Decreto 1377 de 2013 (Colombia), según la política de tratamiento de la empresa.</p></div>
+   <div class="card"><h3>Respaldo</h3><p>Copia diaria de la base, con acceso restringido. Los originales siguen en Google Drive como respaldo histórico.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="convenciones">
+ <div class="wrap">
+  <h2>Convenciones</h2>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Tema</th><th>Convención</th></tr></thead>
+   <tbody>
+    <tr><td>Nombres</td><td><code>snake_case</code> en español, sin tildes. Prefijos <code>dim_</code>, <code>fact_</code>, <code>stg_</code>, <code>meta_</code> y <code>v_</code> (vistas)</td></tr>
+    <tr><td>Llaves</td><td>Llaves sustitutas enteras. Las llaves naturales se guardan con restricción única. Miembro <code>-1</code> = desconocido</td></tr>
+    <tr><td>Montos</td><td><code>NUMERIC(14,2)</code> en pesos colombianos (COP), redondeados a 2 decimales</td></tr>
+    <tr><td>Horas</td><td><code>NUMERIC(6,2)</code> en horas decimales. "7:53:00" se guarda como 7,88</td></tr>
+    <tr><td>Fechas y horas</td><td><code>DATE</code> / <code>TIMESTAMP</code> en hora de Bogotá (UTC−5)</td></tr>
+    <tr><td>Historia</td><td>SCD tipo 2 en <code>dim_tarifa</code> y <code>dim_pdv</code> (vigente_desde / vigente_hasta)</td></tr>
+    <tr><td>Versionado</td><td>Versión del modelo en esta página. Un formato nuevo de Excel o una fuente nueva se resuelve con su contrato y su mapeo en el ETL, sin cambiar el modelo. Los contratos usan versión semántica: un campo nuevo opcional sube la versión menor y un cambio que rompe sube la mayor</td></tr>
+   </tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section id="diccionario">
+ <div class="wrap">
+  <h2>Diccionario de datos</h2>
+  <p class="lead">Cada tabla tiene una explicación en simple, su granularidad, llaves, origen, dueño y la lista completa de columnas con tipo, regla y clasificación.</p>
+  <div class="tn">{{NAVTABLAS}}</div>
+  {{DICCIONARIO}}
+ </div>
+</section>
+</body>
+</html>

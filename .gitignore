@@ -1,0 +1,14 @@
+# Nunca versionar datos ni secretos
+.env
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+datos/
+entrada/
+logs/
+respaldos/
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/

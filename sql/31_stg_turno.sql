@@ -1,0 +1,35 @@
+-- Paso 3: turnos del Allocator (todas las variantes de la exportación)
+DROP TABLE IF EXISTS stg.turno;
+CREATE TABLE stg.turno AS
+SELECT r.lote_id, r.hoja, r.fila, 'raw.allocator'::text AS tabla_raw,
+       util.num(d->>'id_disponibilidad')::bigint AS id_disponibilidad,
+       util.cedula(d->>'cedula_asocoiado') AS cedula, util.hash_cedula(d->>'cedula_asocoiado') AS cedula_hash,
+       util.limpio(d->>'nombre_asociados') AS nombre,
+       util.cliente(d->>'comercio', l.ubicacion) AS cliente,
+       util.clave_pdv(util.cliente(d->>'comercio', l.ubicacion), coalesce(d->>'p_venta', d->>'codigo_tienda')) AS codigo_pdv,
+       util.limpio(d->>'p_venta') AS pdv_texto, util.limpio(d->>'ciudad') AS ciudad,
+       util.limpio(d->>'regional') AS regional, util.cedula(d->>'cod_centro_costos') AS cod_centro_costos,
+       util.servicio(d->>'servicios') AS servicio, util.programa(l.ubicacion, d->>'p_venta') AS programa,
+       left(util.limpio(d->>'tipo_disponibilidad'), 15) AS tipo_disponibilidad, left(util.limpio(d->>'estado'), 30) AS estado,
+       util.momento(d->>'fecha_de_inicio', d->>'hora_de_inicio') AS ts_inicio_programado,
+       util.momento(d->>'fecha_de_finalizacion', d->>'hora_de_finalizacion') AS ts_fin_programado,
+       util.momento(d->>'fecha_de_inicio_real', d->>'hora_de_inicio_real') AS ts_inicio_real,
+       util.momento(d->>'fecha_de_finalizacion_real', d->>'hora_de_finalizacion_real') AS ts_fin_real,
+       util.horas(d->>'total_horas_programadas') AS horas_prog_excel,
+       coalesce(util.horas(d->>'total_horas_ejecutadas'), util.horas(d->>'ejecutadas'), util.horas(d->>'cantidad_horas_reales')) AS horas_ejecutadas,
+       util.horas(d->>'horas_diurnas') AS horas_diurnas, util.horas(d->>'horas_nocturnas') AS horas_nocturnas,
+       util.horas(d->>'tiempo_de_mas') AS horas_de_mas,
+       util.num(d->>'valor_final_total_horas') AS valor_total_horas,
+       CASE WHEN util.si(d->>'proveedor_exter') THEN 'PROVEEDOR_EXTERNO' WHEN util.si(d->>'dependiente') THEN 'DEPENDIENTE' END AS vinculo,
+       coalesce(p.prioridad, 0) + CASE WHEN d ? 'valor_final_total_horas' THEN 5 ELSE 0 END AS prioridad,
+       l.recibido_en, l.sistema_origen
+FROM raw.allocator r
+CROSS JOIN LATERAL (SELECT r.datos AS d) x
+JOIN dw.meta_lote l ON l.lote_id = r.lote_id AND l.estado_carga NOT IN ('REEMPLAZADO', 'RECHAZADO')
+LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id;
+ALTER TABLE stg.turno ADD COLUMN fecha DATE, ADD COLUMN horas_programadas NUMERIC(6,2);
+UPDATE stg.turno SET fecha = coalesce(ts_inicio_programado::date, ts_inicio_real::date),
+  horas_programadas = coalesce(horas_prog_excel,
+     round((extract(epoch FROM ts_fin_programado - ts_inicio_programado
+            + CASE WHEN ts_fin_programado < ts_inicio_programado THEN interval '1 day' ELSE interval '0' END) / 3600)::numeric, 2));
+CREATE INDEX ON stg.turno (id_disponibilidad);

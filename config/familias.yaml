@@ -1,0 +1,78 @@
+# Familias de hoja. Cada hoja de cada archivo se compara contra estas reglas.
+# Una hoja entra a una familia si: la ruta cumple 'rutas', el nombre de hoja cumple 'hoja'
+# y la fila de encabezado contiene todas las columnas 'requeridas' (nombres normalizados:
+# minúsculas, sin tildes, separados por _). Una misma hoja puede ir solo a la primera familia que la acepta.
+familias:
+
+  - id: liq_quincenal
+    descripcion: Pago quincenal por asociado y día (formato 2025 en adelante)
+    raiz: liquidaciones
+    rutas: ['pago quincenal']
+    excluir: ['pendiente', 'novedad']
+    hoja: '^info\W*quincenal$'
+    requeridas: [cedula_asocoiado, fecha_inicio_2, servicios, valor_a_pagar]
+    tabla_raw: raw.liq_quincenal
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_quincenal_2024_domi
+    descripcion: Pago quincenal de domiciliarios (formato 2024)
+    raiz: liquidaciones
+    rutas: ['pago quincenal']
+    excluir: ['pendiente', 'novedad']
+    hoja: '^detallado domiciliario$'
+    requeridas: [identificacion, fecha, valor_a_pagar]
+    tabla_raw: raw.liq_quincenal_2024_domi
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_quincenal_2024_alis
+    descripcion: Pago quincenal de alistadores (formato 2024)
+    raiz: liquidaciones
+    rutas: ['pago quincenal']
+    excluir: ['pendiente', 'novedad']
+    hoja: '^detallado alistador$'
+    requeridas: [identificacion, fecha_inicio_2, suma_de_valor_garantizado_alistador]
+    tabla_raw: raw.liq_quincenal_2024_alis
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: allocator
+    descripcion: Turnos del Allocator (cualquier archivo que traiga la exportación)
+    raiz: [liquidaciones, facturacion, historico]
+    rutas: ['.*']
+    hoja: '.*'
+    requeridas: [id_disponibilidad, p_venta, cedula_asocoiado, fecha_de_inicio, hora_de_inicio]
+    tabla_raw: raw.allocator
+    sistema_origen: ALLOCATOR
+    destino: [fact_turno]
+
+  - id: pedidos_wuala
+    descripcion: Pedidos exportados de Wuala (Facturador 2.0, Pedidos x Demanda, validadores)
+    raiz: [facturacion, historico]
+    rutas: ['.*']
+    hoja: '.*'
+    requeridas: [codigo_pedido, fecha_creacion_wuala, hora_creacion_wuala]
+    tabla_raw: raw.pedidos_wuala
+    sistema_origen: APP_WUALA
+    destino: [fact_pedido]
+
+  - id: pedidos_explat
+    descripcion: Pedidos del informe Explat / App.Wuala (formato con Codigo y Punto de despacho)
+    raiz: [facturacion, historico, liquidaciones]
+    rutas: ['.*']
+    hoja: '^(explat|app.?wuala)$'
+    requeridas: [codigo, fecha_de_inicio, punto_de_despacho, identificacion]
+    tabla_raw: raw.pedidos_explat
+    sistema_origen: APP_WUALA_EXPLAT
+    destino: [fact_pedido]
+
+  - id: parametros
+    descripcion: Calendario y catálogo de tiendas de los facturadores
+    raiz: facturacion
+    rutas: ['.*']
+    hoja: '^parametros$'
+    requeridas: [tiendas, codigo]   # la primera columna es la llave de fila
+    tabla_raw: raw.parametros
+    sistema_origen: DRIVE_FACTURACION
+    destino: [dim_pdv, dim_fecha]

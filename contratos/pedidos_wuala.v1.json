@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ihungo/contratos/pedidos_wuala/1.0.0",
+  "title": "Pedidos entregados por la app Wuala",
+  "description": "Contrato de datos de ejemplo para recibir pedidos en JSON. Cada lote es un objeto con metadatos y una lista de pedidos.",
+  "x-contrato": {
+    "nombre": "pedidos_wuala",
+    "version": "1.0.0",
+    "sistema_origen": "APP_WUALA",
+    "dueno_del_dato": "Operaciones",
+    "frecuencia": "diaria, antes de las 6:00 a. m. (Bogotá)",
+    "llave_natural": ["codigo_pedido"],
+    "destino": "dw.fact_pedido",
+    "manda_sobre": ["DRIVE_EXCEL"],
+    "regla_actualizacion": "Si llega un codigo_pedido ya cargado, se actualiza la fila y se marca actualizado_en.",
+    "campos_pii": [],
+    "rechazo": "Si el lote no cumple el esquema, se rechaza completo. Si más del 5 % de los pedidos falla una regla de calidad, también."
+  },
+  "type": "object",
+  "required": ["lote", "pedidos"],
+  "additionalProperties": false,
+  "properties": {
+    "lote": {
+      "type": "object",
+      "required": ["id_lote", "generado_en", "periodo_desde", "periodo_hasta"],
+      "properties": {
+        "id_lote": {"type": "string", "description": "Identificador del envío en el sistema de origen"},
+        "generado_en": {"type": "string", "format": "date-time"},
+        "periodo_desde": {"type": "string", "format": "date"},
+        "periodo_hasta": {"type": "string", "format": "date"}
+      }
+    },
+    "pedidos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["codigo_pedido", "codigo_pdv", "creado_en", "estado"],
+        "properties": {
+          "codigo_pedido": {"type": "string", "pattern": "^(WUALA)?[0-9]+$", "description": "Llave natural del pedido"},
+          "codigo_pdv": {"type": "string", "description": "Código de tienda del sistema; se traduce con map_codigo_fuente"},
+          "cod_comercio": {"type": "string"},
+          "creado_en": {"type": "string", "format": "date-time"},
+          "inicio_picking": {"type": ["string", "null"], "format": "date-time"},
+          "fin_picking": {"type": ["string", "null"], "format": "date-time"},
+          "inicio_tracking": {"type": ["string", "null"], "format": "date-time"},
+          "entregado_en": {"type": ["string", "null"], "format": "date-time"},
+          "promesa_en": {"type": ["string", "null"], "format": "date-time"},
+          "estado": {"type": "string", "enum": ["CREADO", "EN_PICKING", "EN_RUTA", "ENTREGADO", "CANCELADO"]},
+          "servicio": {"type": "string", "enum": ["MOTO", "CARRO", "ALISTADOR"]},
+          "id_domiciliario": {"type": ["string", "null"], "description": "Id interno del asociado en Wuala, nunca la cédula"},
+          "km_recorridos": {"type": ["number", "null"], "minimum": 0},
+          "cant_items": {"type": ["integer", "null"], "minimum": 0},
+          "metodo_pago": {"type": ["string", "null"]},
+          "valor_a_cobrar": {"type": ["number", "null"], "minimum": 0}
+        }
+      }
+    }
+  }
+}

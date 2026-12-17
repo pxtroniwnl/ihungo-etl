@@ -1,0 +1,43 @@
+# Configuración general del ETL. Las rutas son las de Google Drive para escritorio en Windows.
+version_etl: "0.1.0"
+version_modelo: "2.2"
+
+raices:
+  liquidaciones: 'G:\Unidades compartidas\REPORTE FACTURACION WUALA\02 - Liquidaciones'
+  historico: 'G:\Unidades compartidas\REPORTE FACTURACION WUALA\HISTORICO FACTURACION'
+  facturacion: 'G:\Unidades compartidas\REPORTE FACTURACION WUALA\03 - Facturación'
+  # Carpeta local donde caen los JSON de fuentes nuevas (uno por lote)
+  entrada_json: 'C:\ihungo-etl\entrada'
+
+extensiones: [".xlsx", ".xlsm"]
+
+# Archivos que nunca se leen (se comparan sin tildes y en minúsculas contra la ruta relativa)
+excluir_global:
+  - 'usuarios activos'          # datos personales que no se necesitan
+  - '(^|[\\/])~\$'              # archivos temporales de Excel abiertos
+  - '\bprueba\b'
+  - '\bcopia\b'
+  - '\(formulas\)'
+  - 'antiguo'
+  - '[\\/]restaurante[\\/]'     # PENDIENTE decisión: 88 facturadores de ~100 MB
+  - 'facturador restaurantes 2\.0'
+
+# Regla de precedencia: cuando el mismo registro llega en varios archivos, gana el de mayor prioridad.
+# Se evalúa sobre la ruta relativa normalizada; la primera coincidencia define la prioridad.
+precedencia:
+  - {patron: 'validacion|validador', prioridad: 100, version: VALIDACION}
+  - {patron: 'facturador', prioridad: 90, version: FACTURADOR}
+  - {patron: '[\\/]pago ', prioridad: 85, version: PAGO}
+  - {patron: 'correccion', prioridad: 80, version: CORRECCION}
+  - {patron: 'liquidador', prioridad: 70, version: LIQUIDADOR}
+  - {patron: 'informacion|info |informe', prioridad: 50, version: INFO}
+  - {patron: '.*', prioridad: 10, version: BASE}
+
+calidad:
+  max_pct_cuarentena_lote: 5.0
+  tolerancia_conciliacion_cop: 1000
+  tolerancia_conciliacion_pct: 0.5
+
+lectura:
+  filas_busqueda_encabezado: 15
+  max_filas_vacias_seguidas: 50
