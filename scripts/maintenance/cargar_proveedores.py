@@ -7,7 +7,7 @@ La matriz no trae fechas: cada carga es una foto vigente desde la fecha de carga
 Una tienda puede tener varios proveedores. El código de tienda se calcula con util.clave_pdv, igual que en los
 hechos; si el nombre no trae número, se busca por nombre en dim_pdv. Las filas que no se pueden ubicar se reportan.
 
-Uso:  .venv\\Scripts\\python.exe scripts\\cargar_proveedores.py [ruta.xlsx] [--desde AAAA-MM-DD] [--simular]
+Uso:  .venv\\Scripts\\python.exe scripts\\maintenance\\cargar_proveedores.py [ruta.xlsx] [--desde AAAA-MM-DD] [--simular]
 """
 import argparse
 import datetime as dt
@@ -16,8 +16,8 @@ from pathlib import Path
 
 from python_calamine import CalamineWorkbook
 
-RAIZ_REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ_REPO))
+RAIZ_REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_REPO / "src"))
 from ihungo_etl import config, db  # noqa: E402
 from ihungo_etl.normalizar import columna  # noqa: E402
 

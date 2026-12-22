@@ -4,7 +4,7 @@ Para cada archivo y hoja guarda: nombre de hoja, fila de encabezado, columnas no
 cantidad de filas con dato y una muestra de las dos primeras columnas (para ver conceptos/periodos).
 No modifica nada en el Drive ni en la base.
 
-Uso:  .venv\\Scripts\\python.exe scripts\\censo_facturacion.py [salida.json]
+Uso:  .venv\\Scripts\\python.exe scripts\\maintenance\\censo_facturacion.py [salida.json]
 """
 import datetime as dt
 import json
@@ -14,8 +14,8 @@ import sys
 import time
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ_REPO))
+RAIZ_REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_REPO / "src"))
 from ihungo_etl import config  # noqa: E402
 from ihungo_etl.normalizar import nombres_unicos, texto  # noqa: E402
 from python_calamine import CalamineWorkbook  # noqa: E402

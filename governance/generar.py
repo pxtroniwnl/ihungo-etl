@@ -4,7 +4,7 @@
 Uso: python3 -I generar.py  (se corre en cada versión del modelo; el ETL lo aplica en el paso 0)."""
 import sys, json, pathlib
 AQUI = pathlib.Path(__file__).parent
-sys.path.insert(0, str(AQUI.parent / "modelo"))
+sys.path.insert(0, str(AQUI.parent / "model"))
 from esquema import T
 from descripciones import D, FK, LINAJE
 
@@ -115,7 +115,7 @@ def catalogo():
             o.append(f"INSERT INTO gobierno.catalogo_columna VALUES ('dw', {q(t)}, {q(n)}, {i}, {q(ty.lower())}, {q(k.replace('FK>', 'FK → ') if k else None)}, {q(larga(t, n, desc))}, {q(regla)}, {q(c)});")
     for g in GLOSARIO:
         o.append(f"INSERT INTO gobierno.glosario VALUES ({', '.join(map(q, g))}) ON CONFLICT (termino) DO UPDATE SET definicion = EXCLUDED.definicion, formula = EXCLUDED.formula, vista_oficial = EXCLUDED.vista_oficial, dominio = EXCLUDED.dominio;")
-    for f in sorted((AQUI.parent / "contratos").glob("*.json")):
+    for f in sorted((AQUI.parent / "contracts").glob("*.json")):
         js = json.loads(f.read_text(encoding="utf-8")); x = js["x-contrato"]
         dom = DOMINIO_TABLA.get(x["destino"].split(".")[-1], "Metadatos")
         o.append(f"INSERT INTO gobierno.contrato (nombre, version, sistema_origen, dominio, frecuencia, llave_natural, destino, estado, esquema_json) VALUES "
@@ -154,6 +154,6 @@ def permisos():
     return "\n".join(o) + "\n"
 
 if __name__ == "__main__":
-    (AQUI.parent / "sql" / "04_catalogo.sql").write_text(catalogo(), encoding="utf-8")
-    (AQUI.parent / "sql" / "05_permisos.sql").write_text(permisos(), encoding="utf-8")
+    (AQUI.parent / "sql" / "00_setup" / "04_catalogo.sql").write_text(catalogo(), encoding="utf-8")
+    (AQUI.parent / "sql" / "00_setup" / "05_permisos.sql").write_text(permisos(), encoding="utf-8")
     print("ok", sum(len(v["cols"]) for v in T.values()), "columnas,", len(REGLAS), "reglas")

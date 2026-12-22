@@ -11,8 +11,8 @@ import pathlib
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ / "modelo"))
-sys.path.insert(0, str(RAIZ / "gobierno"))
+sys.path.insert(0, str(RAIZ / "model"))
+sys.path.insert(0, str(RAIZ / "governance"))
 from esquema import T, ORDEN_TOP, ORDEN_FACT, ORDEN_BOT, ORDEN_AUX  # noqa: E402
 from descripciones import D, FK, LINAJE  # noqa: E402
 import generar as gob  # noqa: E402

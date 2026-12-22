@@ -2,14 +2,14 @@
 fact_liquidacion) y las vistas del mart, sin la transformación completa (~1 h). Una sola transacción.
 Pedidos, turnos y facturación no se tocan. La transformación completa vuelve a hacer todo esto igual.
 
-Uso:  .venv\\Scripts\\python.exe scripts\\probar_liquidacion.py
+Uso:  .venv\\Scripts\\python.exe scripts\\maintenance\\probar_liquidacion.py
 """
 import sys
 import time
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ_REPO))
+RAIZ_REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_REPO / "src"))
 from ihungo_etl import config, db  # noqa: E402
 
 TABLAS_LIQ = ("'raw.liq_quincenal', 'raw.liq_quincenal_2024_domi', 'raw.liq_quincenal_2024_alis', "
@@ -47,24 +47,23 @@ def main():
               "tolerancia_cop": cfg.calidad["tolerancia_conciliacion_cop"],
               "tolerancia_pct": cfg.calidad["tolerancia_conciliacion_pct"]}
     antes = con.execute("SELECT (SELECT count(*) FROM dw.dim_asociado), (SELECT count(*) FROM dw.dim_pdv)").fetchone()
-    s = db.DIR_SQL
-    paso(con, "30_stg_liquidacion.sql", reemplazar((s / "30_stg_liquidacion.sql").read_text(encoding="utf-8"), params))
+    paso(con, "30_stg_liquidacion.sql", reemplazar((db.ruta_sql("30_stg_liquidacion.sql")).read_text(encoding="utf-8"), params))
     # Cuarentena: solo la parte de liquidación (los ALTER de turno/pedido fallarían: esas columnas ya existen)
     paso(con, "cuarentena de liquidación",
-         entre(s / "40_cuarentena.sql", "ALTER TABLE stg.liquidacion", "ALTER TABLE stg.turno")
+         entre(db.ruta_sql("40_cuarentena.sql"), "ALTER TABLE stg.liquidacion", "ALTER TABLE stg.turno")
          + f"\nDELETE FROM cuarentena.fila WHERE tabla_raw IN ({TABLAS_LIQ});\n"
          + "INSERT INTO cuarentena.fila (corrida_id, lote_id, tabla_raw, hoja, fila, regla, motivo)\n"
          + f"SELECT {corrida}, lote_id, tabla_raw, hoja, fila, split_part(motivo, '|', 1), split_part(motivo, '|', 2)\n"
          + "FROM stg.liquidacion WHERE motivo IS NOT NULL;")
-    paso(con, "33_stg_pdv.sql", reemplazar((s / "33_stg_pdv.sql").read_text(encoding="utf-8"), params))
-    paso(con, "50_dimensiones.sql", reemplazar((s / "50_dimensiones.sql").read_text(encoding="utf-8"), params))
+    paso(con, "33_stg_pdv.sql", reemplazar((db.ruta_sql("33_stg_pdv.sql")).read_text(encoding="utf-8"), params))
+    paso(con, "50_dimensiones.sql", reemplazar((db.ruta_sql("50_dimensiones.sql")).read_text(encoding="utf-8"), params))
     paso(con, "fact_liquidacion", "SET search_path = dw;\n" + reemplazar(
-        entre(s / "70_hechos.sql", "-- ================================================================ fact_liquidacion",
+        entre(db.ruta_sql("70_hechos.sql"), "-- ================================================================ fact_liquidacion",
               "-- ================================================================ fact_facturacion"), params))
-    paso(con, "90_mart.sql", reemplazar((s / "90_mart.sql").read_text(encoding="utf-8"), params))
+    paso(con, "90_mart.sql", reemplazar((db.ruta_sql("90_mart.sql")).read_text(encoding="utf-8"), params))
     paso(con, "04_catalogo.sql + 05_permisos.sql",
-         (s / "04_catalogo.sql").read_text(encoding="utf-8").replace("BEGIN;", "").replace("COMMIT;", "")
-         + (s / "05_permisos.sql").read_text(encoding="utf-8").replace("BEGIN;", "").replace("COMMIT;", ""))
+         (db.ruta_sql("04_catalogo.sql")).read_text(encoding="utf-8").replace("BEGIN;", "").replace("COMMIT;", "")
+         + (db.ruta_sql("05_permisos.sql")).read_text(encoding="utf-8").replace("BEGIN;", "").replace("COMMIT;", ""))
     con.commit()
     despues = con.execute("SELECT (SELECT count(*) FROM dw.dim_asociado), (SELECT count(*) FROM dw.dim_pdv)").fetchone()
     print(f"\nAsociados nuevos: {despues[0] - antes[0]}; versiones de tienda nuevas: {despues[1] - antes[1]}")

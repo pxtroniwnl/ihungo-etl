@@ -9,15 +9,15 @@ formatos de facturación, sin tocar lo que ese mismo archivo ya aportó a otras 
   - Archivo nuevo (p. ej. .xls que antes no se miraba): se registra como lote nuevo, igual que en el inventario.
 Solo lectura sobre el Drive.
 
-Uso:  .venv\\Scripts\\python.exe scripts\\extraer_facturacion.py [--simular]
+Uso:  .venv\\Scripts\\python.exe scripts\\maintenance\\extraer_facturacion.py [--simular]
 """
 import ctypes
 import json
 import sys
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ_REPO))
+RAIZ_REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_REPO / "src"))
 from ihungo_etl import cli, config, db, extractor, inventario, lector_excel  # noqa: E402
 
 ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001

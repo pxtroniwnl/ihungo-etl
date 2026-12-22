@@ -93,6 +93,16 @@ erDiagram
     varchar codigo_externo UK
     date vigente_desde UK
   }
+  dim_proveedor {
+    integer proveedor_id PK
+    varchar proveedor UK
+  }
+  pdv_proveedor {
+    integer pdv_proveedor_id PK
+    varchar codigo_pdv UK
+    integer proveedor_id UK
+    date vigente_desde UK
+  }
   dim_fecha ||--o{ fact_pedido : "fecha_id"
   dim_cliente ||--o{ fact_pedido : "cliente_id"
   dim_pdv ||--o{ fact_pedido : "pdv_id"
@@ -144,6 +154,8 @@ erDiagram
 | [`dw.dim_tarifa`](05_diccionario_datos.md#dwdim_tarifa) | Dimensión | 1 fila = 1 combinación comercio × programa × servicio × tipo de día × jornada, por periodo de vigencia | La lista de precios, con fechas. Dice cuánto valía un pedido o una hora en un día dado. | Comercial / Facturación |
 | [`dw.meta_lote`](05_diccionario_datos.md#dwmeta_lote) | Metadatos | 1 fila = 1 lote recibido | El registro de cada entrega de datos (un Excel, un JSON o una llamada a una API): de dónde vino, con qué contrato y si se cargó bien. | Gobierno de datos |
 | [`dw.map_codigo_fuente`](05_diccionario_datos.md#dwmap_codigo_fuente) | Metadatos | 1 fila = 1 código externo de un sistema, por periodo de vigencia | El traductor de códigos: cada sistema llama distinto a la misma tienda, cliente o persona, y esta tabla dice que todos son el mismo. | Gobierno de datos |
+| [`dw.dim_proveedor`](05_diccionario_datos.md#dwdim_proveedor) | Dimensión | 1 fila = 1 proveedor | Las empresas que prestan el servicio de entrega en las tiendas (Wuala y otros operadores). | Operaciones |
+| [`dw.pdv_proveedor`](05_diccionario_datos.md#dwpdv_proveedor) | Dimensión | 1 fila = 1 tienda × 1 proveedor × 1 vigencia | Qué proveedores atienden cada tienda y desde cuándo. Una tienda puede tener varios a la vez. | Operaciones |
 
 ## Reglas del modelo
 

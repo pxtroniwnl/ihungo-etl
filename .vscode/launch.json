@@ -1,5 +1,5 @@
 {
-  // Ejecutar y depurar (F5). Lee las claves de .env. Puedes poner puntos de interrupción en ihungo_etl/*.py
+  // Ejecutar y depurar (F5). Lee las claves de .env. Puedes poner puntos de interrupción en src/ihungo_etl/*.py
   "version": "0.2.0",
   "configurations": [
     {

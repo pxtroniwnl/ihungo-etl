@@ -1,7 +1,7 @@
 # Respaldo completo de la base en respaldos\ (formato comprimido de pg_dump). Restaurar con:
 #   docker exec -i ihungo-postgres pg_restore -U <usuario> -d <base> --clean < respaldos\archivo.dump
 $ErrorActionPreference = "Stop"
-Set-Location (Split-Path $PSScriptRoot -Parent)
+Set-Location (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)  # scripts/ops -> repo root
 Get-Content .env | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } | ForEach-Object {
     $k, $v = $_ -split '=', 2; Set-Item -Path "env:$($k.Trim())" -Value $v.Trim() }
 New-Item -ItemType Directory -Force respaldos | Out-Null

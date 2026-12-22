@@ -1,8 +1,8 @@
 # Corrida del ETL con registro en logs\. Uso:
-#   powershell -ExecutionPolicy Bypass -File scripts\correr.ps1              (incremental)
-#   powershell -ExecutionPolicy Bypass -File scripts\correr.ps1 --completo   (relee todo)
+#   powershell -ExecutionPolicy Bypass -File scripts\ops\correr.ps1              (incremental)
+#   powershell -ExecutionPolicy Bypass -File scripts\ops\correr.ps1 --completo   (relee todo)
 $ErrorActionPreference = "Stop"
-Set-Location (Split-Path $PSScriptRoot -Parent)
+Set-Location (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)  # scripts/ops -> repo root
 New-Item -ItemType Directory -Force logs | Out-Null
 $log = "logs\corrida_{0}.log" -f (Get-Date -Format "yyyyMMdd_HHmm")
 if ((docker inspect -f '{{.State.Running}}' ihungo-postgres) -ne "true") { docker compose up -d; Start-Sleep -Seconds 10 }

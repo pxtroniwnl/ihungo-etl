@@ -5,15 +5,15 @@ incremental no los vuelve a abrir porque no cambiaron, y una corrida --completo 
 Este script abre solo esos lotes y copia a raw únicamente las hojas de las familias `liq_2024_*`
 (config/familias.yaml). Un lote que aporte hojas pasa de OMITIDO a EXTRAIDO. Solo lectura sobre el Drive.
 
-Uso:  .venv\\Scripts\\python.exe scripts\\extraer_liquidacion_2024.py [--simular]
+Uso:  .venv\\Scripts\\python.exe scripts\\maintenance\\extraer_liquidacion_2024.py [--simular]
 """
 import ctypes
 import json
 import sys
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ_REPO))
+RAIZ_REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_REPO / "src"))
 from ihungo_etl import cli, config, db, extractor, lector_excel  # noqa: E402
 from ihungo_etl.normalizar import texto  # noqa: E402
 

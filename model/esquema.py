@@ -281,7 +281,7 @@ tabla("dim_proveedor", "Dimensión",
 
 tabla("pdv_proveedor", "Dimensión",
       "Qué proveedores atienden cada tienda y desde cuándo. Una tienda puede tener varios a la vez.",
-      "1 fila = 1 tienda × 1 proveedor × 1 vigencia", "Matriz 'TIENDAS POR PROVEEDOR.xlsx' (scripts/cargar_proveedores.py)",
+      "1 fila = 1 tienda × 1 proveedor × 1 vigencia", "Matriz 'TIENDAS POR PROVEEDOR.xlsx' (scripts/maintenance/cargar_proveedores.py)",
       "Operaciones", [
     ("pdv_proveedor_id", "INTEGER", "PK", "Llave sustituta de la asignación", "Autonumérica", "INT"),
     ("codigo_pdv", "VARCHAR(10)", "NK", "Código de la tienda (el mismo de dim_pdv; sobrevive a sus versiones)", "'432' para SAO 432", "INT"),

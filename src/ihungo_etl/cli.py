@@ -18,7 +18,7 @@ from . import calendario, config, db, extractor, inventario
 
 PASOS_BASE = ("00", "01", "02", "03", "04", "05", "06", "07")
 PASOS_TRANSFORMACION = ("30", "31", "32", "33", "34", "40", "50", "70", "80", "90")
-DIR_CONTRATOS = config.RAIZ_REPO / "contratos"
+DIR_CONTRATOS = config.RAIZ_REPO / "contracts"
 
 
 def log(msg=""):

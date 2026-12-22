@@ -1,8 +1,8 @@
 # Instalación en Windows (una sola vez). Ejecutar desde la carpeta del repo:
-#   powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\ops\instalar.ps1
 # Requisitos: Docker Desktop abierto, Python 3.11+ y Google Drive para escritorio con la unidad G:.
 $ErrorActionPreference = "Stop"
-Set-Location (Split-Path $PSScriptRoot -Parent)
+Set-Location (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)  # scripts/ops -> repo root
 
 function Aleatorio([int]$n) { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count $n | ForEach-Object { [char]$_ }) }
 
@@ -46,4 +46,4 @@ Write-Host "5/5 Creando la base (esquemas, modelo, gobierno, permisos, calendari
 Write-Host ""
 Write-Host "Listo. Siguiente paso:"
 Write-Host "   .\.venv\Scripts\ihungo-etl correr --simular   (ver qué archivos leería)"
-Write-Host "   powershell -File scripts\correr.ps1           (carga real)"
+Write-Host "   powershell -File scripts\ops\correr.ps1           (carga real)"

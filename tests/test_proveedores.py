@@ -11,7 +11,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 def _cargador():
-    spec = importlib.util.spec_from_file_location("cargar_proveedores", RAIZ / "scripts" / "cargar_proveedores.py")
+    spec = importlib.util.spec_from_file_location("cargar_proveedores", RAIZ / "scripts" / "maintenance" / "cargar_proveedores.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

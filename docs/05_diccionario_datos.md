@@ -2,7 +2,7 @@
 
 # 5. Diccionario de datos
 
-13 tablas y 208 columnas del esquema `dw`. La misma información está dentro de la base: `SELECT * FROM gobierno.vw_diccionario;`
+15 tablas y 217 columnas del esquema `dw`. La misma información está dentro de la base: `SELECT * FROM gobierno.vw_diccionario;`
 
 **Llave:** PK = llave primaria · FK → tabla = llave foránea · NK = llave natural (única) · **Clasificación:** Interna (todos los roles), Confidencial (dinero: analista en adelante), Personal (cédula y nombre: solo `datos_personales`).
 
@@ -21,6 +21,8 @@
 - [`dw.dim_tarifa`](#dwdim_tarifa) — La lista de precios, con fechas. Dice cuánto valía un pedido o una hora en un día dado.
 - [`dw.meta_lote`](#dwmeta_lote) — El registro de cada entrega de datos (un Excel, un JSON o una llamada a una API): de dónde vino, con qué contrato y si se cargó bien.
 - [`dw.map_codigo_fuente`](#dwmap_codigo_fuente) — El traductor de códigos: cada sistema llama distinto a la misma tienda, cliente o persona, y esta tabla dice que todos son el mismo.
+- [`dw.dim_proveedor`](#dwdim_proveedor) — Las empresas que prestan el servicio de entrega en las tiendas (Wuala y otros operadores).
+- [`dw.pdv_proveedor`](#dwpdv_proveedor) — Qué proveedores atienden cada tienda y desde cuándo. Una tienda puede tener varios a la vez.
 
 ## dw.dim_cliente
 
@@ -372,3 +374,34 @@
 | 8 | `vigente_hasta` | DATE |  | Interna | Fecha hasta la que aplica. 9999-12-31 indica que sigue vigente. | 9999-12-31 si sigue vigente |
 | 9 | `estado` | VARCHAR(12) |  | Interna | PROPUESTO cuando el ETL encontró un código nuevo y sugirió a qué corresponde, APROBADO cuando el dueño del dato lo confirmó. Solo los aprobados se usan para cargar hechos; mientras tanto la fila apunta al miembro -1. | PROPUESTO \| APROBADO |
 | 10 | `aprobado_por` | VARCHAR(60) |  | Interna | Rol que aprobó la equivalencia (no el nombre de la persona). Deja trazabilidad de quién decidió que dos códigos son lo mismo. | Responsable de datos |
+
+## dw.dim_proveedor
+
+> Las empresas que prestan el servicio de entrega en las tiendas (Wuala y otros operadores).
+
+- **Tipo:** Dimensión · **Grano:** 1 fila = 1 proveedor
+- **De dónde sale:** Matriz 'TIENDAS POR PROVEEDOR.xlsx' (columna Proveedor servicio usuario)
+- **Dominio:** Operación · **Dueño:** Operaciones
+
+| # | Columna | Tipo | Llave | Clasif. | Descripción | Regla / ejemplo |
+|---|---|---|---|---|---|---|
+| 1 | `proveedor_id` | INTEGER | PK | Interna | Llave sustituta del proveedor | Autonumérica |
+| 2 | `proveedor` | VARCHAR(40) | NK | Interna | Nombre normalizado del proveedor | WUALA \| ENTREGAS LOGISTICAS \| SERGEM |
+
+## dw.pdv_proveedor
+
+> Qué proveedores atienden cada tienda y desde cuándo. Una tienda puede tener varios a la vez.
+
+- **Tipo:** Dimensión · **Grano:** 1 fila = 1 tienda × 1 proveedor × 1 vigencia
+- **De dónde sale:** Matriz 'TIENDAS POR PROVEEDOR.xlsx' (scripts/maintenance/cargar_proveedores.py)
+- **Dominio:** Operación · **Dueño:** Operaciones
+
+| # | Columna | Tipo | Llave | Clasif. | Descripción | Regla / ejemplo |
+|---|---|---|---|---|---|---|
+| 1 | `pdv_proveedor_id` | INTEGER | PK | Interna | Llave sustituta de la asignación | Autonumérica |
+| 2 | `codigo_pdv` | VARCHAR(10) | NK | Interna | Código de la tienda (el mismo de dim_pdv; sobrevive a sus versiones) | '432' para SAO 432 |
+| 3 | `proveedor_id` | INTEGER | NK | Interna | Proveedor que atiende la tienda (apunta a dim_proveedor) | Lo garantiza la carga |
+| 4 | `vigente_desde` | DATE | NK | Interna | Fecha desde la que la matriz dice que el proveedor atiende la tienda | Fecha de carga de la matriz |
+| 5 | `vigente_hasta` | DATE |  | Interna | Último día de la asignación; vacío si sigue vigente | Se cierra cuando una matriz nueva ya no la trae |
+| 6 | `fuente` | VARCHAR(80) |  | Interna | Archivo de la matriz que creó la asignación | TIENDAS POR PROVEEDOR.xlsx |
+| 7 | `cargado_en` | TIMESTAMP |  | Interna | Fecha y hora (Bogotá) en que el ETL insertó la fila por primera vez. Sirve para saber desde cuándo existe el dato en la base. | Hora de Bogotá |

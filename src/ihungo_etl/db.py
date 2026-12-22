@@ -26,7 +26,13 @@ def conectar(url: str | None = None) -> psycopg.Connection:
 
 
 def archivos_sql(prefijos: tuple[str, ...]) -> list[Path]:
-    return sorted(p for p in DIR_SQL.glob("*.sql") if p.name[:2] in prefijos)
+    # SQL lives in layer subfolders (sql/00_setup, sql/10_staging, ...); the numeric prefix sets the order
+    return sorted((p for p in DIR_SQL.rglob("*.sql") if p.name[:2] in prefijos), key=lambda p: p.name)
+
+
+def ruta_sql(nombre: str) -> Path:
+    """Path of a SQL step by file name, whatever layer subfolder it lives in."""
+    return next(DIR_SQL.rglob(nombre))
 
 
 def ejecutar_archivo(con, ruta: Path, params: dict | None = None):

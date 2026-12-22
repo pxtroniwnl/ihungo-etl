@@ -7,7 +7,7 @@
     {
       "label": "1. Instalar (una sola vez)",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\instalar.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\instalar.ps1",
       "problemMatcher": []
     },
     {
@@ -25,14 +25,14 @@
     {
       "label": "4. Correr ETL (incremental)",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\correr.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\correr.ps1",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
       "label": "5. Correr ETL completo (relee todo)",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\correr.ps1 --completo",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\correr.ps1 --completo",
       "problemMatcher": []
     },
     {
@@ -62,13 +62,13 @@
     {
       "label": "Respaldar la base",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\respaldar.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\respaldar.ps1",
       "problemMatcher": []
     },
     {
       "label": "Programar corrida diaria 6:30 a. m.",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\programar_tarea.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\programar_tarea.ps1",
       "problemMatcher": []
     },
     {
@@ -81,7 +81,7 @@
     {
       "label": "Regenerar modelo, gobernanza y documentación",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\python.exe modelo\\generar.py; .\\.venv\\Scripts\\python.exe gobierno\\generar.py; .\\.venv\\Scripts\\python.exe docs\\generar_docs.py",
+      "command": ".\\.venv\\Scripts\\python.exe model\\generar.py; .\\.venv\\Scripts\\python.exe governance\\generar.py; .\\.venv\\Scripts\\python.exe docs\\generar_docs.py",
       "problemMatcher": []
     },
     {

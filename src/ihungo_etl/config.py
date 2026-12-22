@@ -8,7 +8,7 @@ import yaml
 
 from .normalizar import texto
 
-RAIZ_REPO = Path(__file__).resolve().parent.parent
+RAIZ_REPO = Path(__file__).resolve().parents[2]  # src/ihungo_etl/config.py -> repo root
 
 
 def cargar_env(ruta: Path | None = None):

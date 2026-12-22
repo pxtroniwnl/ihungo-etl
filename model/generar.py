@@ -149,7 +149,7 @@ def ddl():
         out.append(f"COMMENT ON TABLE {t} IS '{T[t]['eli5'].replace(chr(39), chr(39)*2)}';\n")
     return "\n".join(out)
 
-(OUT.parent / "sql" / "01_dw.sql").write_text(ddl(), encoding="utf-8")
+(OUT.parent / "sql" / "00_setup" / "01_dw.sql").write_text(ddl(), encoding="utf-8")
 
 # ---------------------------------------------------------------- página
 CLS = {"INT": "Interna", "CONF": "Confidencial", "PII": "Restringida (dato personal)"}
@@ -177,5 +177,5 @@ plantilla = (OUT / "plantilla.html").read_text(encoding="utf-8")
 pagina = (plantilla.replace("{{DIAGRAMA}}", diagrama()).replace("{{DICCIONARIO}}", dicc())
           .replace("{{NAVTABLAS}}", nav).replace("{{NTABLAS}}", str(len(T)))
           .replace("{{NCOLS}}", str(sum(len(v["cols"]) for v in T.values()))))
-(OUT.parent / "docs" / "modelo_estrella.html").write_text(pagina, encoding="utf-8")
+(OUT.parent / "docs" / "html" / "modelo_estrella.html").write_text(pagina, encoding="utf-8")
 print("ok", len(pagina))
