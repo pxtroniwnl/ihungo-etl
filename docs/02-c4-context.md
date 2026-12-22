@@ -2,6 +2,8 @@
 
 The [C4 model](https://c4model.com) describes a system at zoom levels. Level 1 (**Context**) shows the system as one box, with its users and the systems around it. Level 2 (**Containers**) opens that box and shows the deployable or runnable pieces. Diagrams use the C4 color convention: dark blue = person, blue = this system, light blue = container, grey = external. Level 3 (components) is in [03-architecture](03-architecture.md#python-components-c4-level-3).
 
+> These diagrams show the system **as built in Phase 1** (historical consolidation, single Windows PC). The proposed production target, with API, JSON and manual-upload ingestion, is in [12-roadmap-to-production](12-roadmap-to-production.md#proposed-target-architecture).
+
 ## Level 1 — System context
 
 ```mermaid

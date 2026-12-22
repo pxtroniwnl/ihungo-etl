@@ -4,6 +4,8 @@
 
 **ihungo** supplies last-mile delivery staff to retail clients in Colombia, mainly the supermarket chain **Olímpica**, plus Cruz Verde, Éticos, Salvator's, Hot Punto, IQVIA and CMX. Couriers (*domiciliarios*, by motorbike or car) and pickers (*alistadores*) work shifts inside client stores. ihungo **bills** each client (*facturación*) and **pays** each worker (*liquidación*). Orders come from the **Wuala** delivery app, and shifts come from the **Allocator** scheduling system. For years all of this lived in Excel workbooks on a shared Google Drive. This pipeline turns them into one governed analytical database, so margin, productivity and reconciliation can be measured instead of hand-assembled.
 
+> **Phase 1 scope.** Everything described here is the historical consolidation ETL: it created the database and loaded the 2024–2026 history. Feeding the database continuously from APIs, JSON, manual uploads and other channels in a production system is the next phase ([12-roadmap-to-production](12-roadmap-to-production.md)).
+
 ## Glossary (Spanish → English)
 
 Code identifiers, CLI commands and database objects keep their Spanish names. This table is the key.

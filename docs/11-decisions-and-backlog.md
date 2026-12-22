@@ -16,6 +16,7 @@
 | 2026-12 | Restaurant billing (Salvator's, Hot Punto) is ingested; weekly invoices covered by the fortnightly consolidated invoice are excluded (`CUBIERTO POR CONSOLIDADO`). | Commit `a621164` removed the restaurant exclusion. |
 | 2026-12-18 | Store-provider matrix valid **from load date**; earlier facts show "SIN ASIGNAR". | The matrix has no dates. |
 | 2026-12-22 | Repository reorganized into an English folder layout; code identifiers and DB objects keep Spanish names. | Readability for new contributors without breaking existing databases or BI reports. |
+| 2026-12-22 | Phase 1 (historical consolidation ETL + database creation) is closed. Next phase: production system with continuous ingestion from APIs, JSON, manual uploads and other channels. | The database now holds the consolidated history; the value is in keeping it fed. See [12-roadmap-to-production](12-roadmap-to-production.md). |
 
 ## Pending business decisions
 

@@ -2,6 +2,8 @@
 
 Every source follows the same path: **batch → raw → stg → dw**, with lineage and governance.
 
+> This page describes how to add sources **with the Phase 1 tooling** (Drive families and `recibir-json` on local files). In production, the channels change (API connectors, an ingestion endpoint, a manual upload portal), but each delivery still becomes a contract-validated batch. See [12-roadmap-to-production](12-roadmap-to-production.md).
+
 ## Case 1 · More Excel files in a known format
 
 Nothing to do. Drop them in the Drive folders; the next run detects them (new or changed), assigns their family and integrates them. A corrected file replaces its previous version automatically.

@@ -2,6 +2,8 @@
 
 Everything about the billing and payroll pipeline: where each figure comes from, how it gets in, where it lands, how to query it and how it is governed. Diagrams are Mermaid, so GitHub and VS Code (`Ctrl+Shift+V` with the *Markdown Preview Mermaid* extension) draw them.
 
+> **Scope of these docs: Phase 1, the historical consolidation ETL** that built and populated the database from the 2024–2026 Excel history. The production system (continuous ingestion from APIs, JSON, manual uploads and more) is the next phase and is described in [12 · Roadmap to production](12-roadmap-to-production.md). Read it first if you are joining to work on what comes next.
+
 ## Reading order
 
 | # | Document | Answers | Diagrams |
@@ -17,6 +19,7 @@ Everything about the billing and payroll pipeline: where each figure comes from,
 | 9 | [Operations](09-operations.md) | Install, run, schedule, back up, VS Code tasks, troubleshooting. | — |
 | 10 | [Adding a source](10-adding-a-source.md) | New Excel format, JSON contract or API. | onboarding flow |
 | 11 | [Decisions & backlog](11-decisions-and-backlog.md) | What was decided, what is pending, known risks. | — |
+| 12 | [Roadmap to production](12-roadmap-to-production.md) | What Phase 1 delivered, what production needs, proposed target architecture, open decisions. | phases, target architecture |
 
 Visual pages (download and open in a browser):
 

@@ -4,6 +4,8 @@
 
 Python reads the Excel workbooks **without modifying them** and copies every row, as-is, into PostgreSQL. From there **SQL inside the database does all the work**: cleaning, unifying formats, deduplicating, loading the star schema, checking quality and publishing query-ready views. That pattern is **ELT**: extract, load, then transform.
 
+> This is the **Phase 1 architecture** (historical consolidation ETL). Its database model, batch registry, contracts and governance are meant to be reused by the production ingestion system; its runtime (one Windows PC, `G:` mount, full re-transformation per run) is not. See [12-roadmap-to-production](12-roadmap-to-production.md).
+
 ## Design decisions
 
 | Decision | Why |
