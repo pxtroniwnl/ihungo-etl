@@ -1,11 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ihungo/contratos/pedidos_wuala/1.0.0",
+  "$id": "ihungo/contratos/pedidos_wuala/1.1.0",
   "title": "Pedidos entregados por la app Wuala",
   "description": "Contrato de datos de ejemplo para recibir pedidos en JSON. Cada lote es un objeto con metadatos y una lista de pedidos.",
   "x-contrato": {
     "nombre": "pedidos_wuala",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "cambios": {"1.1.0": "Campos opcionales cedula_hash_domiciliario, cedula_hash_alistador, nombre_tienda y ciudad; codigo_pedido acepta el sufijo _traslado; prioridad 75 (debajo del Facturador, que trae los valores de cobro)."},
+    "prioridad": 75,
     "sistema_origen": "APP_WUALA",
     "dueno_del_dato": "Operaciones",
     "frecuencia": "diaria, antes de las 6:00 a. m. (Bogotá)",
@@ -36,7 +38,7 @@
         "type": "object",
         "required": ["codigo_pedido", "codigo_pdv", "creado_en", "estado"],
         "properties": {
-          "codigo_pedido": {"type": "string", "pattern": "^(WUALA)?[0-9]+$", "description": "Llave natural del pedido"},
+          "codigo_pedido": {"type": "string", "pattern": "^(WUALA)?[0-9]+(_traslado)*$", "description": "Llave natural del pedido"},
           "codigo_pdv": {"type": "string", "description": "Código de tienda del sistema; se traduce con map_codigo_fuente"},
           "cod_comercio": {"type": "string"},
           "creado_en": {"type": "string", "format": "date-time"},
@@ -51,7 +53,11 @@
           "km_recorridos": {"type": ["number", "null"], "minimum": 0},
           "cant_items": {"type": ["integer", "null"], "minimum": 0},
           "metodo_pago": {"type": ["string", "null"]},
-          "valor_a_cobrar": {"type": ["number", "null"], "minimum": 0}
+          "valor_a_cobrar": {"type": ["number", "null"], "minimum": 0},
+          "cedula_hash_domiciliario": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "HMAC-SHA256 de la cédula con IHUNGO_SAL_CEDULA, nunca la cédula"},
+          "cedula_hash_alistador": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "HMAC-SHA256 de la cédula del alistador"},
+          "nombre_tienda": {"type": ["string", "null"]},
+          "ciudad": {"type": ["string", "null"]}
         }
       }
     }

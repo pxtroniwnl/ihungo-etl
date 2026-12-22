@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ihungo/contratos/turnos_allocator/1.0.0",
+  "title": "Turnos del Allocator limpios y valorados por la plataforma de liquidación",
+  "description": "Un lote por semana de pago aprobada. Los turnos ya pasaron las reglas R-A1..R-A5 de la plataforma.",
+  "x-contrato": {
+    "nombre": "turnos_allocator",
+    "version": "1.0.0",
+    "sistema_origen": "PLATAFORMA_LIQ",
+    "dueno_del_dato": "Operaciones",
+    "frecuencia": "semanal, al aprobar la liquidación",
+    "llave_natural": [
+      "id_disponibilidad"
+    ],
+    "destino": "dw.fact_turno",
+    "prioridad": 75,
+    "regla_actualizacion": "Si llega un id_disponibilidad ya cargado, gana la fuente de mayor prioridad y luego la más reciente.",
+    "campos_pii": [],
+    "rechazo": "Si el lote no cumple el esquema, se rechaza completo."
+  },
+  "type": "object",
+  "required": [
+    "lote",
+    "turnos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "lote": {
+      "type": "object",
+      "required": [
+        "id_lote",
+        "generado_en",
+        "periodo_desde",
+        "periodo_hasta"
+      ],
+      "properties": {
+        "id_lote": {
+          "type": "string"
+        },
+        "generado_en": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "periodo_desde": {
+          "type": "string",
+          "format": "date"
+        },
+        "periodo_hasta": {
+          "type": "string",
+          "format": "date"
+        },
+        "semana": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-S[0-9]{2}$"
+        },
+        "version_liquidacion": {
+          "type": "integer"
+        }
+      }
+    },
+    "turnos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id_disponibilidad",
+          "cedula_hash",
+          "comercio",
+          "punto_venta",
+          "ciudad",
+          "servicio",
+          "estado",
+          "inicio_programado",
+          "fin_programado"
+        ],
+        "properties": {
+          "id_disponibilidad": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cedula_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "HMAC-SHA256 de la cédula con IHUNGO_SAL_CEDULA"
+          },
+          "comercio": {
+            "type": "string"
+          },
+          "punto_venta": {
+            "type": "string"
+          },
+          "ciudad": {
+            "type": "string"
+          },
+          "servicio": {
+            "type": "string",
+            "enum": [
+              "MOTO",
+              "CARRO",
+              "ALISTADOR"
+            ]
+          },
+          "tipo_disponibilidad": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estado": {
+            "type": "string"
+          },
+          "inicio_programado": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fin_programado": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inicio_real": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "fin_real": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "horas_ejecutadas": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "nocturna": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "valor_total_horas": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

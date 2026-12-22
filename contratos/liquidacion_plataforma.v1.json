@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ihungo/contratos/liquidacion_plataforma/1.0.0",
+  "title": "Liquidación aprobada por la plataforma (persona × día × tienda)",
+  "description": "Lo que se le paga a cada asociado por día, según la liquidación aprobada de la semana. No incluye excluidos (dependientes y proveedores externos).",
+  "x-contrato": {
+    "nombre": "liquidacion_plataforma",
+    "version": "1.0.0",
+    "sistema_origen": "PLATAFORMA_LIQ",
+    "dueno_del_dato": "Nómina / Liquidaciones",
+    "frecuencia": "semanal, al aprobar la liquidación",
+    "llave_natural": [
+      "cedula_hash",
+      "fecha",
+      "punto_venta",
+      "servicio"
+    ],
+    "destino": "dw.fact_liquidacion",
+    "prioridad": 100,
+    "manda_sobre": [
+      "DRIVE_EXCEL"
+    ],
+    "regla_actualizacion": "Una versión aprobada más nueva de la misma semana reemplaza a la anterior por llave natural.",
+    "campos_pii": [],
+    "rechazo": "Si el lote no cumple el esquema, se rechaza completo."
+  },
+  "type": "object",
+  "required": [
+    "lote",
+    "lineas"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "lote": {
+      "type": "object",
+      "required": [
+        "id_lote",
+        "generado_en",
+        "periodo_desde",
+        "periodo_hasta"
+      ],
+      "properties": {
+        "id_lote": {
+          "type": "string"
+        },
+        "generado_en": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "periodo_desde": {
+          "type": "string",
+          "format": "date"
+        },
+        "periodo_hasta": {
+          "type": "string",
+          "format": "date"
+        },
+        "semana": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-S[0-9]{2}$"
+        },
+        "version_liquidacion": {
+          "type": "integer"
+        }
+      }
+    },
+    "lineas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cedula_hash",
+          "fecha",
+          "comercio",
+          "ciudad",
+          "punto_venta",
+          "servicio",
+          "grupo_pago",
+          "horas",
+          "cant_pedidos",
+          "valor_horas",
+          "valor_pedidos",
+          "valor_especiales",
+          "definicion",
+          "valor_pagado"
+        ],
+        "properties": {
+          "cedula_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "HMAC-SHA256 de la cédula con IHUNGO_SAL_CEDULA"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "comercio": {
+            "type": "string"
+          },
+          "ciudad": {
+            "type": "string"
+          },
+          "punto_venta": {
+            "type": "string"
+          },
+          "regional": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cod_centro_costo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servicio": {
+            "type": "string",
+            "enum": [
+              "MOTO",
+              "CARRO",
+              "ALISTADOR"
+            ]
+          },
+          "servicios": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Todos los servicios del día, separados por coma"
+          },
+          "grupo_pago": {
+            "type": "string",
+            "enum": [
+              "OLIMPICA_360",
+              "QUINCENAL",
+              "SEMANAL_EJE_OCC",
+              "DESC_DROGUERIA",
+              "RESTAURANTES"
+            ]
+          },
+          "tipo_dia": {
+            "type": "string",
+            "enum": [
+              "ORDINARIO",
+              "DOMINICAL",
+              "FESTIVO"
+            ]
+          },
+          "horas": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cant_pedidos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valor_horas": {
+            "type": "number",
+            "minimum": 0
+          },
+          "valor_pedidos": {
+            "type": "number",
+            "minimum": 0
+          },
+          "valor_especiales": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Tarifa dinámica"
+          },
+          "definicion": {
+            "type": "string",
+            "enum": [
+              "GARANTIZADO",
+              "PRODUCCION"
+            ]
+          },
+          "valor_pagado": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}
