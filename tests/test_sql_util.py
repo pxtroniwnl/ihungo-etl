@@ -16,6 +16,12 @@ CASOS = [
     ("util.clave_pdv('CRUZVERDE', %s)", "122 - CV NORTE", "CV-122"),
     ("util.servicio(%s)", "Domiciliario carro", "CARRO"),
     ("util.cliente(%s, '')", "Farmacias Éticos", "ETICOS"),
+    ("util.clave_pdv('OLIMPICA', %s)", "TIENDA NOT FOOD", "NOTFOOD"),
+    ("util.clave_pdv('OLIMPICA', %s)", "EXPODRINKS", "EXPODRINKS"),
+    # Allocator de todas las tiendas dentro de la carpeta de Salvator's: la tienda Olímpica sigue siendo Olímpica
+    ("util.cliente(NULL, 'HISTORICO\\4 - SALVATORS\\FACTURADOR.xlsx', %s)", "001 SAO 053 PORTAL DEL PRADO", "OLIMPICA"),
+    ("util.cliente(NULL, 'INFORMES 2024\\INFORME.xlsx', %s)", "SALVATOR'S PDV 38", "SALVATORS"),
+    ("util.cliente(NULL, 'HISTORICO\\4 - SALVATORS\\FACTURADOR.xlsx', %s)", "Delivery 84", "SALVATORS"),
 ]
 
 

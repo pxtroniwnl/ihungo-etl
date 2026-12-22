@@ -180,9 +180,29 @@ CREATE OR REPLACE FUNCTION util.cliente(comercio TEXT, ubicacion TEXT) RETURNS T
     ELSE left(regexp_replace(util.limpio(comercio), '[^A-Z0-9]', '', 'g'), 10) END
 $$;
 
+-- Cliente mirando también el texto de la tienda (revisión de calidad 18-dic-2026):
+--  1. "SALVATOR'S PDV 38" es Salvator's aunque la fila no traiga comercio (antes quedaba como Olímpica 38).
+--  2. Sin comercio, en carpetas de restaurantes (Salvator's, Hot Punto) los Facturador/informes traen el Allocator
+--     de todas las tiendas: si el texto es una tienda Olímpica ('001 SAO 053 ...', 'STO 575') es Olímpica, no la carpeta.
+CREATE OR REPLACE FUNCTION util.cliente(comercio TEXT, ubicacion TEXT, texto_pdv TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN util.limpio(texto_pdv) ~ 'SALVATOR' THEN 'SALVATORS'
+    WHEN util.limpio(comercio) IS NULL AND util.limpio(ubicacion) ~ 'SALVATOR|HOT PUNTO'
+         AND util.limpio(texto_pdv) !~ 'HOT PUNTO|HPM|CUCINARE'
+         AND util.limpio(texto_pdv) ~ '^\d+ |\m(SAO|STO|SDO|SPO|SMO)\M|OLIMPICA' THEN 'OLIMPICA'
+    ELSE util.cliente(comercio, ubicacion) END
+$$;
+
+-- Tiendas que llegan sin número: código fijo por nombre (lista cerrada; lo demás sigue sin tienda)
+CREATE OR REPLACE FUNCTION util.pdv_por_nombre(texto_pdv TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN util.limpio(texto_pdv) ~ 'NOT ?FOOD' THEN 'NOTFOOD'
+              WHEN util.limpio(texto_pdv) ~ 'EXPO ?DRINKS' THEN 'EXPODRINKS' END
+$$;
+
 -- Llave de tienda única entre clientes: Olímpica usa el número ('130'); los demás llevan prefijo ('CV-122')
 CREATE OR REPLACE FUNCTION util.clave_pdv(cliente TEXT, texto_pdv TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
-  SELECT CASE WHEN util.codigo_pdv(texto_pdv) IS NULL THEN NULL
+  SELECT CASE WHEN util.pdv_por_nombre(texto_pdv) IS NOT NULL THEN util.pdv_por_nombre(texto_pdv)
+              WHEN util.codigo_pdv(texto_pdv) IS NULL THEN NULL
               WHEN cliente = 'OLIMPICA' THEN util.codigo_pdv(texto_pdv)
               ELSE CASE cliente WHEN 'CRUZVERDE' THEN 'CV' WHEN 'ETICOS' THEN 'ET' WHEN 'SALVATORS' THEN 'SV'
                                 WHEN 'HOTPUNTO' THEN 'HP' ELSE left(cliente, 3) END || '-' || util.codigo_pdv(texto_pdv) END
@@ -198,6 +218,153 @@ CREATE OR REPLACE FUNCTION util.programa(ubicacion TEXT, texto_pdv TEXT) RETURNS
     WHEN util.limpio(ubicacion) ~ 'OLIMP ?360' THEN 'OLIMPICA_360'
     WHEN util.limpio(ubicacion) ~ 'REST|SALVATOR|HOT PUNTO' THEN 'RESTAURANTES'
     ELSE 'ESTACIONES' END
+$$;
+
+-- ------------------------------------------------------------------ facturación (HISTORICO FACTURACION)
+-- Último mes nombrado en un texto ('del 26 de marzo al 10 de abril q1' -> 4). Acepta abreviaturas (ene, sep, agt...).
+CREATE OR REPLACE FUNCTION util.mes_en(t TEXT) RETURNS INT LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE left(m, 3) WHEN 'ene' THEN 1 WHEN 'feb' THEN 2 WHEN 'mar' THEN 3 WHEN 'abr' THEN 4 WHEN 'may' THEN 5
+                         WHEN 'jun' THEN 6 WHEN 'jul' THEN 7 WHEN 'ago' THEN 8 WHEN 'agt' THEN 8 WHEN 'sep' THEN 9
+                         WHEN 'set' THEN 9 WHEN 'oct' THEN 10 WHEN 'nov' THEN 11 WHEN 'dic' THEN 12 WHEN 'die' THEN 12 END
+  FROM (SELECT x[1] AS m, o FROM regexp_matches(lower(public.unaccent(coalesce(t, ''))),
+          '(?:^|[^a-z])(enero|ene|febrero|feb|marzo|mar|abril|abr|mayo|may|junio|jun|julio|jul|agosto|agost|agos|ago|agt|septiembre|septiembe|septembre|setiembre|sept|sep|octubre|oct|noviembre|nov|diciembre|dieciembre|dic)(?=[^a-z]|q\d|$)',
+          'g') WITH ORDINALITY AS r(x, o)) q
+  ORDER BY o DESC LIMIT 1
+$$;
+
+-- Último año 2020-2029 escrito en un texto
+CREATE OR REPLACE FUNCTION util.anio_en(t TEXT) RETURNS INT LANGUAGE sql IMMUTABLE AS $$
+  SELECT x[1]::int FROM regexp_matches(coalesce(t, ''), '(?:^|[^0-9])(202[0-9])(?=[^0-9]|$)', 'g') WITH ORDINALITY AS r(x, o)
+  ORDER BY o DESC LIMIT 1
+$$;
+
+-- Periodo cobrado por un archivo de facturación, deducido del nombre (o de la hoja si usar_hoja y la hoja nombra un mes),
+-- luego de la carpeta (mes y año) y por último de la fecha en que se recibió el archivo.
+--   'del 26 de sep al 10 de oct' -> rango explícito;  'sem 5 ... al 9 feb' -> semana que termina ese día;
+--   Q1/Q2 -> quincena (Olímpica: 26-10 / 11-25; los demás: 1-15 / 16-fin);  sin Q -> mes (Olímpica: 26 al 25).
+CREATE OR REPLACE FUNCTION util.periodo_factura(ruta TEXT, hoja TEXT, cliente TEXT, recibido TIMESTAMP, usar_hoja BOOLEAN,
+                                                OUT inicio DATE, OUT fin DATE) LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE
+  r TEXT := lower(public.unaccent(replace(coalesce(ruta, ''), E'\\', '/')));
+  h TEXT := lower(public.unaccent(coalesce(hoja, '')));
+  arch TEXT; carp TEXT; src TEXT;
+  m INT; y INT; fm INT; fy INT; q INT; d_al INT; d_del INT; base DATE; eom DATE;
+  olim BOOLEAN := (cliente = 'OLIMPICA');
+BEGIN
+  arch := regexp_replace(regexp_replace(r, '^.*/', ''), '\.[a-z]+$', '');
+  carp := regexp_replace(r, '/[^/]*$', '');
+  fm := util.mes_en(carp);
+  fy := util.anio_en(carp);
+  src := CASE WHEN usar_hoja AND util.mes_en(h) IS NOT NULL THEN h ELSE arch END;
+  m := coalesce(util.mes_en(src), CASE WHEN src = h THEN util.mes_en(arch) END, fm);
+  y := coalesce(util.anio_en(src), util.anio_en(arch));
+  IF y IS NULL AND fy IS NOT NULL THEN
+    y := fy;
+    IF fm = 1 AND m = 12 THEN y := y - 1; ELSIF fm = 12 AND m = 1 THEN y := y + 1; END IF;
+  END IF;
+  IF m IS NULL OR y IS NULL THEN
+    base := (recibido - interval '10 days')::date;
+    y := coalesce(y, extract(year FROM base)::int);
+    m := coalesce(m, extract(month FROM base)::int);
+  END IF;
+  base := make_date(y, m, 1);
+  eom := (base + interval '1 month')::date - 1;
+
+  IF src ~ 'q\s?[12]\s*y\s*q\s?[12]' THEN q := NULL;
+  ELSE
+    -- La Q puede venir pegada al mes ('diciembreQ1', 'abrilq2')
+    q := substring(src FROM '(?:^|[^a-z]|bre|ero|zo|ril|yo|nio|lio|sto|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)q\s?([12])(?:[^0-9]|$)')::int;
+    IF q IS NULL AND src = arch THEN q := substring(carp FROM '/q\s?([12])(?:/|$)')::int; END IF;
+  END IF;
+  d_al := (SELECT x[1]::int FROM regexp_matches(src, '(?:^|[^a-z])al\s+(\d{1,2})(?:[^0-9]|$)', 'g') WITH ORDINALITY AS t(x, o)
+           ORDER BY o DESC LIMIT 1);
+  d_del := substring(src FROM '(?:^|[^a-z])del?\s+(\d{1,2})(?:[^0-9]|$)')::int;
+
+  IF d_al BETWEEN 1 AND 31 AND (d_del BETWEEN 1 AND 31 OR src ~ '(^|[^a-z])sem(ana)?\s*\d') THEN
+    fin := base + (least(d_al, extract(day FROM eom)::int) - 1);
+    IF d_del IS NULL THEN inicio := fin - 6;
+    ELSIF d_del <= d_al THEN inicio := base + (d_del - 1);
+    ELSE inicio := (base - interval '1 month')::date + (d_del - 1);
+    END IF;
+  ELSIF q = 1 THEN
+    IF olim THEN inicio := (base - interval '1 month')::date + 25; fin := base + 9;
+    ELSE inicio := base; fin := base + 14; END IF;
+  ELSIF q = 2 THEN
+    IF olim THEN inicio := base + 10; fin := base + 24;
+    ELSE inicio := base + 15; fin := eom; END IF;
+  ELSE
+    IF olim THEN inicio := (base - interval '1 month')::date + 25; fin := base + 24;
+    ELSE inicio := base; fin := eom; END IF;
+  END IF;
+EXCEPTION WHEN others THEN inicio := NULL; fin := NULL;
+END $$;
+
+-- Cliente de un archivo de facturación según su carpeta en HISTORICO FACTURACION
+CREATE OR REPLACE FUNCTION util.cliente_factura(ruta TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN r ~ '/historico facturacion/1 - olimpica/' THEN 'OLIMPICA'
+    WHEN r ~ '/historico facturacion/2 - cruz verde/' THEN 'CRUZVERDE'
+    WHEN r ~ '/historico facturacion/3 - eticos/' THEN 'ETICOS'
+    WHEN r ~ '/historico facturacion/4 - salvators/' THEN 'SALVATORS'
+    WHEN r ~ '/historico facturacion/9 - hot punto' THEN 'HOTPUNTO'
+    WHEN r ~ '/historico facturacion/cmx' THEN 'CMXSAS'
+    WHEN r ~ '/historico facturacion/8 - iqvia/' THEN 'IQVIA'
+  END
+  FROM (SELECT lower(public.unaccent(replace(ruta, E'\\', '/'))) AS r) x
+$$;
+
+-- Tipo de factura (concepto) según el archivo, la hoja y el formato. Es la llave para elegir una sola versión por periodo.
+CREATE OR REPLACE FUNCTION util.tipo_factura(ruta TEXT, hoja TEXT, grupo TEXT, cliente TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN cliente = 'IQVIA' THEN 'IQVIA'
+    WHEN cliente IN ('SALVATORS', 'HOTPUNTO', 'CMXSAS') THEN
+      CASE WHEN grupo = 'CON' THEN 'CALL_CENTER' ELSE 'RESTAURANTE' END
+    WHEN cliente IN ('ETICOS', 'CRUZVERDE') THEN 'DEMANDA'
+    WHEN grupo = 'LIB' THEN
+      -- 2024: "telefónicos y presenciales" es la factura principal de motorizados; "V2" es la de ajuste (archivo propio)
+      CASE WHEN h ~ 'telefonicos|ped tely|pedidos motorizados' THEN
+             CASE WHEN h ~ '(^|[^a-z])v ?2' THEN 'MOTORIZADOS_V2' ELSE 'MOTORIZADOS' END
+           WHEN h ~ 'garantizados (y )?apoyos' THEN 'GARANTIZADOS_APOYOS'
+           WHEN h ~ 'garantizad' THEN 'GARANTIZADOS'
+           WHEN h ~ 'personal modelo' THEN 'PERSONAL_360'
+           WHEN h ~ 'servicios adicionales|plus adicionales' THEN 'SERV_ADICIONALES'
+           WHEN h ~ 'transferencia' THEN 'TRANSFERENCIAS'
+           WHEN h ~ 'valor fijo' THEN 'MOTORIZADOS_FIJOS'
+           WHEN h ~ 'apoyo mo' THEN 'APOYO_MOTORIZADOS'
+           WHEN h ~ 'alistadores' THEN 'ALISTADORES'
+           WHEN h ~ 'vehiculo' THEN 'VEHICULOS'
+           WHEN h ~ 'demanda' THEN 'DEMANDA'
+           WHEN h ~ 'ship from store' THEN 'FLASH_SFS'
+           WHEN h ~ 'asesor|kiosk' THEN 'ASESORES_KIOSKO'
+           ELSE left(upper(regexp_replace(regexp_replace(h, '\s*(q\s?\d|v\d)\s*', ' ', 'g'), '[^a-z]+', '_', 'g')), 30) END
+    WHEN r ~ 'easy track' OR grupo = 'EZ' OR a ~ 'pedidos mercado' THEN
+      CASE WHEN a ~ 'mercado' THEN 'EASY_MERCADO' WHEN a ~ 'flash' THEN 'EASY_FLASH' ELSE 'EASY_GENERALES' END
+    WHEN a ~ 'call center' THEN 'CALL_CENTER'
+    WHEN r ~ 'vehic|pedidos esp' THEN CASE WHEN grupo = 'CON' THEN 'VEHICULOS_CONSOLIDADO' ELSE 'VEHICULOS' END
+    WHEN a ~ 'demanda' THEN CASE WHEN a ~ 'mensajeria' AND a !~ 'demanda y mensajeria' THEN 'DEMANDA_MENSAJERIA' ELSE 'DEMANDA' END
+    WHEN a ~ 'alistadores sfs' THEN 'FLASH_SFS'
+    WHEN a ~ 'flash' AND a ~ 'alistador' THEN 'FLASH_ALISTADORES'
+    WHEN r ~ 'flash' THEN 'FLASH_MOTOS'
+    WHEN a ~ 'motos' THEN 'MOTOS'
+    WHEN a ~ 'postventa' THEN 'POSTVENTA'
+    -- "Facturación <mes>" de la carpeta general es la misma factura de asesores kiosko de la carpeta BPO
+    WHEN a ~ 'kiosk|asesor' OR r ~ 'olimpica bpo' OR (grupo = 'PF' AND a ~ '^[0-9 ]*facturaci') THEN 'ASESORES_KIOSKO'
+    WHEN grupo = 'DEM' THEN 'DEMANDA'
+    WHEN a ~ 'ihungo_motorizados' THEN 'MOTORIZADOS_FIJOS'
+    WHEN a ~ 'garantizad[oa]s? apoyo' THEN 'GARANTIZADOS_APOYOS'
+    WHEN a ~ 'garantizad' THEN 'GARANTIZADOS'
+    WHEN a ~ 'pedidos motorizados' THEN CASE WHEN a ~ '(^|[^a-z])v ?2' THEN 'MOTORIZADOS_V2' ELSE 'MOTORIZADOS' END
+    WHEN a ~ 'motorizados fijos' THEN 'MOTORIZADOS_FIJOS'
+    WHEN a ~ 'apoyos? motorizados' THEN 'APOYO_MOTORIZADOS'
+    WHEN a ~ 'servicios adicionales' THEN 'SERV_ADICIONALES'
+    WHEN a ~ 'transferencia' THEN 'TRANSFERENCIAS'
+    WHEN a ~ 'personal modelo' THEN 'PERSONAL_360'
+    WHEN a ~ 'alistador' THEN 'ALISTADORES'
+    WHEN grupo = 'PF' THEN 'PERSONAL_FIJO'
+    ELSE 'OTROS' END
+  FROM (SELECT lower(public.unaccent(replace(ruta, E'\\', '/'))) AS r,
+               regexp_replace(lower(public.unaccent(replace(ruta, E'\\', '/'))), '^.*/', '') AS a,
+               lower(public.unaccent(coalesce(hoja, ''))) AS h) x
 $$;
 
 -- Deja pasar un número solo si cabe en la columna destino (evita que un valor absurdo tumbe la carga)

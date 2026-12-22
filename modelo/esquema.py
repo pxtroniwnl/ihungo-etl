@@ -271,7 +271,28 @@ tabla("fact_facturacion", "Hecho",
     ("dias_festivos", "SMALLINT", "", "Festivos del periodo", "0 a 31", "INT"),
 ] + META)
 
+tabla("dim_proveedor", "Dimensión",
+      "Las empresas que prestan el servicio de entrega en las tiendas (Wuala y otros operadores).",
+      "1 fila = 1 proveedor", "Matriz 'TIENDAS POR PROVEEDOR.xlsx' (columna Proveedor servicio usuario)",
+      "Operaciones", [
+    ("proveedor_id", "INTEGER", "PK", "Llave sustituta del proveedor", "Autonumérica", "INT"),
+    ("proveedor", "VARCHAR(40)", "NK", "Nombre normalizado del proveedor", "WUALA | ENTREGAS LOGISTICAS | SERGEM", "INT"),
+])
+
+tabla("pdv_proveedor", "Dimensión",
+      "Qué proveedores atienden cada tienda y desde cuándo. Una tienda puede tener varios a la vez.",
+      "1 fila = 1 tienda × 1 proveedor × 1 vigencia", "Matriz 'TIENDAS POR PROVEEDOR.xlsx' (scripts/cargar_proveedores.py)",
+      "Operaciones", [
+    ("pdv_proveedor_id", "INTEGER", "PK", "Llave sustituta de la asignación", "Autonumérica", "INT"),
+    ("codigo_pdv", "VARCHAR(10)", "NK", "Código de la tienda (el mismo de dim_pdv; sobrevive a sus versiones)", "'432' para SAO 432", "INT"),
+    ("proveedor_id", "INTEGER", "NK", "Proveedor que atiende la tienda (apunta a dim_proveedor)", "Lo garantiza la carga", "INT"),
+    ("vigente_desde", "DATE", "NK", "Fecha desde la que la matriz dice que el proveedor atiende la tienda", "Fecha de carga de la matriz", "INT"),
+    ("vigente_hasta", "DATE", "", "Último día de la asignación; vacío si sigue vigente", "Se cierra cuando una matriz nueva ya no la trae", "INT"),
+    ("fuente", "VARCHAR(80)", "", "Archivo de la matriz que creó la asignación", "TIENDAS POR PROVEEDOR.xlsx", "INT"),
+    ("cargado_en", "TIMESTAMP", "", "Momento de la carga", "Hora de Bogotá", "INT"),
+])
+
 ORDEN_TOP = ["dim_cliente", "dim_programa", "dim_fecha", "dim_pdv"]
 ORDEN_FACT = ["fact_pedido", "fact_turno", "fact_liquidacion", "fact_facturacion"]
 ORDEN_BOT = ["dim_servicio", "dim_asociado", "dim_tarifa", "meta_lote"]
-ORDEN_AUX = ["map_codigo_fuente"]
+ORDEN_AUX = ["map_codigo_fuente", "dim_proveedor", "pdv_proveedor"]

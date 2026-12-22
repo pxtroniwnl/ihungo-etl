@@ -2,8 +2,9 @@
 DROP TABLE IF EXISTS stg.pdv;
 CREATE TABLE stg.pdv AS
 WITH vistos AS (
-  SELECT util.cliente(r.datos->>'comercio', l.ubicacion) AS cliente,
-         util.clave_pdv(util.cliente(r.datos->>'comercio', l.ubicacion), coalesce(r.datos->>'punto_de_venta', r.datos->>'tiendas', r.datos->>'codigo')) AS codigo_pdv,
+  SELECT util.cliente(r.datos->>'comercio', l.ubicacion, coalesce(r.datos->>'punto_de_venta', r.datos->>'tiendas')) AS cliente,
+         util.clave_pdv(util.cliente(r.datos->>'comercio', l.ubicacion, coalesce(r.datos->>'punto_de_venta', r.datos->>'tiendas')),
+                        coalesce(r.datos->>'punto_de_venta', r.datos->>'tiendas', r.datos->>'codigo')) AS codigo_pdv,
          util.limpio(coalesce(r.datos->>'punto_de_venta', r.datos->>'tiendas')) AS tienda,
          util.limpio(r.datos->>'zona') AS zona, NULL::text AS ciudad, NULL::text AS regional, NULL::text AS cod_centro_costos,
          l.recibido_en, 3 AS peso

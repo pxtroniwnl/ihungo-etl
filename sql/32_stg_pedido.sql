@@ -35,8 +35,11 @@ WITH w AS (
 SELECT w.lote_id, w.hoja, w.fila, w.tabla_raw,
        upper(trim(regexp_replace(d->>'codigo_pedido', '\.0$', ''))) AS codigo_pedido,
        CASE WHEN d ? 'pedido_demanda' OR d ? 'valor_a_cobrar' THEN 'DEMANDA' ELSE 'APP_WUALA' END AS fuente,
-       util.cliente(d->>'comercio', w.ubicacion) AS cliente,
-       util.clave_pdv(util.cliente(d->>'comercio', w.ubicacion), coalesce(d->>'codigo_pdv', d->>'nombre_tienda')) AS codigo_pdv,
+       util.cliente(d->>'comercio', w.ubicacion, d->>'nombre_tienda') AS cliente,
+       -- el nombre manda cuando es una tienda sin número conocida (TIENDA NOT FOOD, EXPODRINKS)
+       util.clave_pdv(util.cliente(d->>'comercio', w.ubicacion, d->>'nombre_tienda'),
+                      CASE WHEN util.pdv_por_nombre(d->>'nombre_tienda') IS NOT NULL THEN d->>'nombre_tienda'
+                           ELSE coalesce(d->>'codigo_pdv', d->>'nombre_tienda') END) AS codigo_pdv,
        util.limpio(d->>'nombre_tienda') AS pdv_texto, util.limpio(d->>'nombre_ciudad') AS ciudad,
        util.programa(w.ubicacion, d->>'nombre_tienda') AS programa,
        CASE WHEN util.limpio(w.ubicacion) ~ 'CARRO' THEN 'CARRO' ELSE 'MOTO' END AS servicio,
@@ -71,8 +74,8 @@ UNION ALL
 SELECT e.lote_id, e.hoja, e.fila, e.tabla_raw,
        upper(trim(regexp_replace(d->>'codigo', '\.0$', ''))),
        'APP_WUALA',
-       util.cliente(d->>'comercio', e.ubicacion),
-       util.clave_pdv(util.cliente(d->>'comercio', e.ubicacion), d->>'punto_de_despacho'),
+       util.cliente(d->>'comercio', e.ubicacion, d->>'punto_de_despacho'),
+       util.clave_pdv(util.cliente(d->>'comercio', e.ubicacion, d->>'punto_de_despacho'), d->>'punto_de_despacho'),
        util.limpio(d->>'punto_de_despacho'), util.limpio(d->>'ciudad_tienda'),
        util.programa(e.ubicacion, d->>'punto_de_despacho'),
        util.servicio(coalesce(d->>'vehiculo', d->>'cargo')),
@@ -92,9 +95,11 @@ FROM e
 UNION ALL
 SELECT j.lote_id, j.hoja, j.fila, j.tabla_raw,
        upper(trim(d->>'codigo_pedido')), 'API', j.cliente,
-       coalesce(j.pdv_mapeado, util.clave_pdv(j.cliente, d->>'codigo_pdv')), NULL, NULL, util.programa(NULL, NULL),
+       coalesce(j.pdv_mapeado, util.clave_pdv(j.cliente, d->>'codigo_pdv')), util.limpio(d->>'nombre_tienda'),
+       util.limpio(d->>'ciudad'), util.programa(NULL, d->>'nombre_tienda'),
        coalesce(d->>'servicio', 'MOTO'),
-       NULL, j.cedula_hash, NULL, NULL, NULL, NULL,
+       -- contrato 1.1.0: la plataforma de liquidación manda la cédula seudonimizada (mismo HMAC que util.hash_cedula)
+       NULL, coalesce(j.cedula_hash, d->>'cedula_hash_domiciliario'), NULL, NULL, d->>'cedula_hash_alistador', NULL,
        NULL, (d->>'creado_en')::timestamptz AT TIME ZONE 'America/Bogota',
        (d->>'inicio_picking')::timestamptz AT TIME ZONE 'America/Bogota', (d->>'fin_picking')::timestamptz AT TIME ZONE 'America/Bogota',
        (d->>'inicio_tracking')::timestamptz AT TIME ZONE 'America/Bogota', (d->>'entregado_en')::timestamptz AT TIME ZONE 'America/Bogota',

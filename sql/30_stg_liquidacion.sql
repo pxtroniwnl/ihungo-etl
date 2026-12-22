@@ -1,4 +1,14 @@
 -- Paso 3: liquidación tipada (todas las variantes de archivo a un solo formato)
+-- La tabla de la plataforma solo existe cuando la plataforma ha publicado; se crea vacía para que el paso corra igual
+CREATE TABLE IF NOT EXISTS raw.json_liquidacion_plataforma (
+  lote_id integer NOT NULL REFERENCES dw.meta_lote(lote_id) ON DELETE CASCADE,
+  hoja varchar(120) NOT NULL, fila integer NOT NULL, datos jsonb NOT NULL,
+  PRIMARY KEY (lote_id, hoja, fila));
+-- Totales por persona del pago quincenal ene-feb 2024 (familias liq_2024_total_*); vacía si aún no se extrajo
+CREATE TABLE IF NOT EXISTS raw.liq_quincenal_2024_total (
+  lote_id integer NOT NULL REFERENCES dw.meta_lote(lote_id) ON DELETE CASCADE,
+  hoja varchar(120) NOT NULL, fila integer NOT NULL, datos jsonb NOT NULL,
+  PRIMARY KEY (lote_id, hoja, fila));
 DROP TABLE IF EXISTS stg.liquidacion;
 CREATE TABLE stg.liquidacion AS
 WITH base AS (
@@ -13,29 +23,66 @@ WITH base AS (
          util.num(d->>'valor_a_pagar') AS valor_pagado, util.limpio(d->>'q1_q2') AS periodo, NULL::numeric AS garantizado
   FROM raw.liq_quincenal r, LATERAL (SELECT r.datos AS d) x
   UNION ALL
-  -- Formato 2024: domiciliarios (no trae tienda, solo ciudad)
+  -- Formato 2024: domiciliarios (no trae tienda, solo ciudad; Flash trae punto de despacho).
+  -- Las variantes de feb-dic 2024 cambian el nombre de las columnas (fecha/fecha_inicio_2, con o sin "suma_de_valor_").
   SELECT r.lote_id, r.hoja, r.fila, 'raw.liq_quincenal_2024_domi', d,
-         d->>'identificacion', d->>'nombre_completo', util.fecha(d->>'fecha'),
-         NULL, d->>'ciudad_tienda', NULL, NULL, 'OLIMPICA',
-         CASE WHEN coalesce(util.num(d->>'garantizado_carro_olimpica'), 0) > 0 THEN 'CARRO' ELSE 'MOTO' END, NULL,
-         NULL, NULL, NULL, util.num(d->>'suma_de_total_pedidos_olimpica'), NULL,
+         d->>'identificacion', d->>'nombre_completo', util.fecha(coalesce(d->>'fecha', d->>'fecha_inicio_2')),
+         d->>'punto_de_despacho', d->>'ciudad_tienda', NULL, NULL, 'OLIMPICA',
+         CASE WHEN coalesce(util.num(g.carro), 0) > 0 THEN 'CARRO' ELSE 'MOTO' END, NULL,
+         NULL, NULL, NULL, util.num(g.pedidos), NULL,
          util.limpio(d->>'garantizado_produccion'), util.num(d->>'valor_a_pagar'), NULL,
-         coalesce(util.num(d->>'garantizado_motorizado_olimpica'), 0) + coalesce(util.num(d->>'garantizado_carro_olimpica'), 0)
-  FROM raw.liq_quincenal_2024_domi r, LATERAL (SELECT r.datos AS d) x
+         coalesce(util.num(g.moto), 0) + coalesce(util.num(g.carro), 0)
+  FROM raw.liq_quincenal_2024_domi r, LATERAL (SELECT r.datos AS d) x,
+  LATERAL (SELECT coalesce(d->>'garantizado_motorizado_olimpica', d->>'suma_de_valor_garantizado_motorizado_olimpica',
+                           d->>'valor_garantizado_motorizado_olimpica') AS moto,
+                  coalesce(d->>'garantizado_carro_olimpica', d->>'suma_de_valor_garantizado_carro_olimpica',
+                           d->>'valor_garantizado_carro_olimpica') AS carro,
+                  coalesce(d->>'suma_de_total_pedidos_olimpica', d->>'total_pedidos_olimpica', d->>'pedidos_olimpica') AS pedidos) g
   UNION ALL
-  -- Formato 2024: alistadores
+  -- Formato 2024: alistadores (mismas variantes de nombre de columna)
   SELECT r.lote_id, r.hoja, r.fila, 'raw.liq_quincenal_2024_alis', d,
-         d->>'identificacion', d->>'nombre_completo', util.fecha(d->>'fecha_inicio_2'),
-         d->>'punto_de_despacho', d->>'ciudad_tienda', NULL, NULL, d->>'comercio', 'ALISTADOR', NULL,
-         NULL, NULL, NULL, NULL, NULL, 'GARANTIZADO', util.num(d->>'suma_de_valor_garantizado_alistador'), NULL, NULL
+         d->>'identificacion', d->>'nombre_completo', util.fecha(coalesce(d->>'fecha_inicio_2', d->>'fecha')),
+         d->>'punto_de_despacho', d->>'ciudad_tienda', NULL, NULL, coalesce(d->>'comercio', 'OLIMPICA'), 'ALISTADOR', NULL,
+         NULL, NULL, NULL, NULL, NULL, 'GARANTIZADO',
+         util.num(coalesce(d->>'suma_de_valor_garantizado_alistador', d->>'garantizado_alistador', d->>'valor_garantizado_alistador')),
+         NULL, NULL
   FROM raw.liq_quincenal_2024_alis r, LATERAL (SELECT r.datos AS d) x
+  UNION ALL
+  -- Ene-feb 2024: total por persona y quincena (no hay detalle diario). Fecha = fin de la quincena del archivo/carpeta.
+  -- Solo filas con valor > 0 (el liquidador de enero lista también supervisores y líderes en 0).
+  SELECT r.lote_id, r.hoja, r.fila, 'raw.liq_quincenal_2024_total', d,
+         coalesce(d->>'cedula', d->>'identificacion'), coalesce(d->>'nombre', d->>'nombre_completo'), t.fin,
+         coalesce(d->>'pdv', d->>'tienda_base'), coalesce(d->>'ciudad', d->>'ciudad_tienda'), d->>'regional', NULL, 'OLIMPICA',
+         CASE WHEN t.alist THEN 'ALISTADOR' WHEN l.ubicacion ~* 'carros' THEN 'CARRO' ELSE 'MOTO' END, NULL,
+         NULL, NULL, NULL, NULL, NULL,
+         util.limpio(coalesce(d->>'validacion_q2', d->>'tipo_de_pago_q2', d->>'status', 'TOTAL QUINCENA')), t.valor, NULL, NULL
+  FROM raw.liq_quincenal_2024_total r
+  JOIN dw.meta_lote l USING (lote_id),
+  LATERAL (SELECT r.datos AS d) x,
+  LATERAL (SELECT (util.periodo_factura(l.ubicacion, '', 'OLIMPICA', l.recibido_en, false)).fin AS fin,
+                  (r.hoja ~* 'alist' OR d ? 'suma_de_total_garantizado_alistador' OR d ? 'valor_a_pagar_alistadores') AS alist,
+                  util.num(coalesce(d->>'neto_a_pagar', d->>'total_a_pagar', d->>'valor_a_pagar',
+                                    d->>'suma_de_total_garantizado_alistador', d->>'valor_a_pagar_alistadores')) AS valor) t
+  WHERE t.valor > 0
+  UNION ALL
+  -- Liquidación aprobada por la plataforma (contratos/liquidacion_plataforma.v1.json): trae cedula_hash, no la cédula
+  SELECT r.lote_id, r.hoja, r.fila, 'raw.json_liquidacion_plataforma', d,
+         NULL, NULL, (d->>'fecha')::date, d->>'punto_venta', d->>'ciudad', d->>'regional', d->>'cod_centro_costo',
+         d->>'comercio', d->>'servicio', d->>'tipo_dia',
+         (d->>'horas')::numeric, (d->>'cant_pedidos')::numeric, (d->>'valor_horas')::numeric, (d->>'valor_pedidos')::numeric,
+         (d->>'valor_especiales')::numeric, d->>'definicion', (d->>'valor_pagado')::numeric, NULL, NULL
+  FROM raw.json_liquidacion_plataforma r, LATERAL (SELECT r.datos AS d) x
 )
 SELECT b.lote_id, b.hoja, b.fila, b.tabla_raw,
-       util.cedula(b.ced) AS cedula, util.hash_cedula(b.ced) AS cedula_hash, util.limpio(b.nom) AS nombre,
-       b.fecha, util.cliente(b.comercio, l.ubicacion) AS cliente,
-       util.clave_pdv(util.cliente(b.comercio, l.ubicacion), b.pdv_txt) AS codigo_pdv, util.limpio(b.pdv_txt) AS pdv_texto,
+       util.cedula(b.ced) AS cedula, coalesce(util.hash_cedula(b.ced), b.d->>'cedula_hash') AS cedula_hash, util.limpio(b.nom) AS nombre,
+       b.fecha, util.cliente(b.comercio, l.ubicacion, b.pdv_txt) AS cliente,
+       util.clave_pdv(util.cliente(b.comercio, l.ubicacion, b.pdv_txt), b.pdv_txt) AS codigo_pdv, util.limpio(b.pdv_txt) AS pdv_texto,
        util.limpio(b.ciudad) AS ciudad, util.limpio(b.regional) AS regional, util.cedula(b.ccostos) AS cod_centro_costos,
-       util.servicio(b.serv) AS servicio, util.programa(l.ubicacion, b.pdv_txt) AS programa,
+       util.servicio(b.serv) AS servicio,
+       -- La plataforma dice el grupo de pago; el resto de fuentes lo deduce de la carpeta del archivo
+       coalesce(CASE b.d->>'grupo_pago' WHEN 'OLIMPICA_360' THEN 'OLIMPICA_360' WHEN 'SEMANAL_EJE_OCC' THEN 'EJE_OCCIDENTE'
+                                        WHEN 'RESTAURANTES' THEN 'RESTAURANTES' END,
+                util.programa(l.ubicacion, b.pdv_txt)) AS programa,
        b.tipo_dia, b.horas, b.cant_pedidos, b.valor_horas, b.valor_pedidos, b.valor_especiales,
        b.definicion, b.valor_pagado, b.garantizado,
        (b.tabla_raw <> 'raw.liq_quincenal' AND b.fecha IS NULL AND b.valor_pagado IS NOT NULL) AS es_subtotal,

@@ -66,6 +66,23 @@ SELECT s.*, row_number() OVER (PARTITION BY id_disponibilidad ORDER BY prioridad
 FROM stg.turno s WHERE motivo IS NULL;
 CREATE INDEX ON tur (id_disponibilidad);
 
+-- La versión ganadora a veces no trae horas reales y otra versión del mismo turno sí.
+-- Se completan las horas y marcas reales con la mejor versión que las tenga (> 0: las validaciones diarias y
+-- liquidadores semanales de 2024 traen 0, que no es dato); el resto de campos sigue siendo del ganador.
+UPDATE tur t SET
+  horas_ejecutadas = x.horas_ejecutadas,
+  ts_inicio_real   = coalesce(t.ts_inicio_real, x.ts_inicio_real),
+  ts_fin_real      = coalesce(t.ts_fin_real, x.ts_fin_real),
+  horas_diurnas    = coalesce(t.horas_diurnas, x.horas_diurnas),
+  horas_nocturnas  = coalesce(t.horas_nocturnas, x.horas_nocturnas),
+  horas_de_mas     = coalesce(t.horas_de_mas, x.horas_de_mas),
+  valor_total_horas = coalesce(t.valor_total_horas, x.valor_total_horas)
+FROM (SELECT DISTINCT ON (id_disponibilidad) id_disponibilidad, horas_ejecutadas, ts_inicio_real, ts_fin_real,
+             horas_diurnas, horas_nocturnas, horas_de_mas, valor_total_horas
+      FROM tur WHERE rn > 1 AND horas_ejecutadas > 0
+      ORDER BY id_disponibilidad, rn) x
+WHERE t.rn = 1 AND coalesce(t.horas_ejecutadas, 0) = 0 AND t.id_disponibilidad = x.id_disponibilidad;
+
 DELETE FROM control.duplicado WHERE tabla = 'fact_turno';
 INSERT INTO control.duplicado (corrida_id, tabla, llave_natural, lote_ganador, lote_descartado, regla)
 SELECT DISTINCT {{corrida_id}}, 'fact_turno', t.id_disponibilidad::text, g.lote_id, t.lote_id, 'el que trae valor final de horas, luego el más reciente'
@@ -100,8 +117,9 @@ ON CONFLICT (id_disponibilidad) DO UPDATE SET
   horas_de_mas = EXCLUDED.horas_de_mas, valor_hora_aplicado = EXCLUDED.valor_hora_aplicado, valor_total_horas = EXCLUDED.valor_total_horas,
   lote_id = EXCLUDED.lote_id, sistema_origen = EXCLUDED.sistema_origen, hoja_origen = EXCLUDED.hoja_origen,
   fila_origen = EXCLUDED.fila_origen, actualizado_en = now()
-WHERE (f.lote_id, f.fila_origen, f.pdv_id, f.asociado_id, f.cliente_id, f.programa_id)
-      IS DISTINCT FROM (EXCLUDED.lote_id, EXCLUDED.fila_origen, EXCLUDED.pdv_id, EXCLUDED.asociado_id, EXCLUDED.cliente_id, EXCLUDED.programa_id);
+WHERE (f.lote_id, f.fila_origen, f.pdv_id, f.asociado_id, f.cliente_id, f.programa_id, f.horas_ejecutadas, f.valor_total_horas)
+      IS DISTINCT FROM (EXCLUDED.lote_id, EXCLUDED.fila_origen, EXCLUDED.pdv_id, EXCLUDED.asociado_id, EXCLUDED.cliente_id,
+                        EXCLUDED.programa_id, EXCLUDED.horas_ejecutadas, EXCLUDED.valor_total_horas);
 
 DELETE FROM fact_turno f WHERE NOT EXISTS (SELECT 1 FROM tur s WHERE s.id_disponibilidad = f.id_disponibilidad);
 
@@ -116,7 +134,7 @@ DELETE FROM control.duplicado WHERE tabla = 'fact_liquidacion';
 INSERT INTO control.duplicado (corrida_id, tabla, llave_natural, lote_ganador, lote_descartado, regla)
 SELECT DISTINCT {{corrida_id}}, 'fact_liquidacion',
        left(l.cedula_hash, 16) || '|' || l.fecha || '|' || coalesce(l.codigo_pdv, '') || '|' || l.servicio, g.lote_id, l.lote_id,
-       'precedencia de fuente (VALIDACION > PAGO > CORRECCION > LIQUIDADOR), luego el más reciente'
+       'VALIDACION > PAGO > CORRECCION > LIQUIDADOR, luego el más reciente'
 FROM liq l JOIN liq g ON g.rk = 1 AND g.cedula_hash = l.cedula_hash AND g.fecha = l.fecha
   AND coalesce(g.codigo_pdv, '') = coalesce(l.codigo_pdv, '') AND g.servicio = l.servicio
 WHERE l.rk > 1;
@@ -139,5 +157,43 @@ LEFT JOIN dim_programa pr ON pr.programa = s.programa
 LEFT JOIN dim_servicio sv ON sv.servicio = s.servicio
 LEFT JOIN dim_asociado a ON a.cedula_hash = s.cedula_hash
 WHERE s.rk = 1;
+
+-- ================================================================ fact_facturacion
+-- stg.facturacion ya trae resueltas las versiones (control.duplicado) y los controles; se carga lo que quedó sin motivo.
+-- Fecha = último día del periodo cobrado (así la quincena de corte de dim_fecha es la de la factura).
+-- Tienda: por código (como en los demás hechos) y, si no trae número, por nombre exacto de la tienda.
+DELETE FROM fact_facturacion;
+INSERT INTO fact_facturacion (
+  fecha_id, cliente_id, pdv_id, programa_id, servicio_id, tarifa_id, periodo_inicio, periodo_fin, concepto, unidad,
+  cantidad, valor_unitario, valor, dias_ejecutados, dias_festivos,
+  lote_id, sistema_origen, id_origen, hoja_origen, fila_origen, cargado_en, actualizado_en)
+SELECT util.fecha_id(s.periodo_fin), coalesce(c.cliente_id, -1), coalesce(p.pdv_id, pn.pdv_id, -1), coalesce(pr.programa_id, -1),
+       coalesce(sv.servicio_id, -1), -1, s.periodo_inicio, s.periodo_fin, left(s.tipo, 30), left(s.unidad, 10),
+       util.acotar(s.cantidad, 1e10), util.acotar(s.valor_unitario, 1e10), util.acotar(s.valor, 1e12),
+       util.acotar(s.dias, 32000)::smallint, NULL,
+       s.lote_id, s.sistema_origen, left(s.lote_id || ':' || s.hoja || ':' || s.fila, 80), left(s.hoja, 120), s.fila, now(), now()
+FROM stg.facturacion s
+LEFT JOIN dim_cliente c ON c.cod_comercio = s.cliente
+LEFT JOIN dim_pdv p ON p.codigo_pdv = s.codigo_pdv AND s.periodo_fin >= p.vigente_desde
+                   AND s.periodo_fin <= coalesce(p.vigente_hasta, '9999-12-31') AND p.pdv_id <> -1
+LEFT JOIN LATERAL (SELECT x.pdv_id FROM dim_pdv x
+                   WHERE p.pdv_id IS NULL AND s.pdv_texto IS NOT NULL AND util.limpio(x.tienda) = s.pdv_texto
+                   ORDER BY x.pdv_id LIMIT 1) pn ON true
+LEFT JOIN dim_programa pr ON pr.programa = s.programa
+LEFT JOIN dim_servicio sv ON sv.servicio = s.servicio
+WHERE s.motivo IS NULL AND util.fecha_id(s.periodo_fin) IN (SELECT fecha_id FROM dim_fecha);
+
+-- ================================================================ tiendas huérfanas
+-- Códigos que ya no salen de ninguna fuente ni los usa ningún hecho (p. ej. los SV- que eran tiendas Olímpica
+-- mal clasificadas por la carpeta, corregido el 18-dic-2026). Se borran para que no aparezcan en filtros.
+DELETE FROM dim_pdv d
+WHERE d.pdv_id <> -1
+  AND NOT EXISTS (SELECT 1 FROM stg.pdv s WHERE s.codigo_pdv = d.codigo_pdv)
+  AND NOT EXISTS (SELECT 1 FROM pdv_proveedor x WHERE x.codigo_pdv = d.codigo_pdv)
+  AND NOT EXISTS (SELECT 1 FROM map_codigo_fuente m WHERE m.entidad = 'PDV' AND m.id_interno = d.pdv_id)
+  AND NOT EXISTS (SELECT 1 FROM fact_pedido f WHERE f.pdv_id = d.pdv_id)
+  AND NOT EXISTS (SELECT 1 FROM fact_turno f WHERE f.pdv_id = d.pdv_id)
+  AND NOT EXISTS (SELECT 1 FROM fact_liquidacion f WHERE f.pdv_id = d.pdv_id)
+  AND NOT EXISTS (SELECT 1 FROM fact_facturacion f WHERE f.pdv_id = d.pdv_id);
 
 RESET search_path;

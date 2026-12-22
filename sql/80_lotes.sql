@@ -15,7 +15,9 @@ CREATE TEMP TABLE periodo AS
 SELECT lote_id, min(fecha) AS desde, max(fecha) AS hasta FROM (
   SELECT lote_id, fecha FROM stg.liquidacion WHERE motivo IS NULL
   UNION ALL SELECT lote_id, fecha FROM stg.turno WHERE motivo IS NULL
-  UNION ALL SELECT lote_id, fecha FROM stg.pedido WHERE motivo IS NULL) q
+  UNION ALL SELECT lote_id, fecha FROM stg.pedido WHERE motivo IS NULL
+  UNION ALL SELECT lote_id, periodo_inicio FROM stg.facturacion WHERE motivo IS NULL
+  UNION ALL SELECT lote_id, periodo_fin FROM stg.facturacion WHERE motivo IS NULL) q
 GROUP BY lote_id;
 
 UPDATE meta_lote l SET
@@ -58,6 +60,21 @@ FROM (SELECT lote_id, left(string_agg(DISTINCT periodo_pago, ', ') FILTER (WHERE
       FROM stg.liquidacion GROUP BY 1) e
 LEFT JOIN (SELECT lote_id, sum(coalesce(valor_pagado, 0)) AS total FROM fact_liquidacion GROUP BY 1) c USING (lote_id)
 LEFT JOIN (SELECT lote_id, sum(coalesce(valor_pagado, 0)) AS total FROM pg_temp.liq WHERE rk > 1 GROUP BY 1) d USING (lote_id)
+WHERE e.total <> 0;
+
+-- Conciliación de facturación por archivo: total de su hoja de control contra lo cargado de ese archivo.
+--   Olímpica: "Total Factura" contra el detalle por negocio (o Total Factura si el detalle no cuadró).
+--   EASY TRACK: hoja DETALLE contra los pedidos de la hoja INFORMACIÓN.   Motos: Consolidado contra A facturar.
+-- Solo archivos cuya factura quedó cargada (los descartados por versión están en control.duplicado).
+DELETE FROM control.conciliacion WHERE tabla = 'fact_facturacion';
+INSERT INTO control.conciliacion (corrida_id, lote_id, tabla, periodo, valor_excel, valor_cargado, dentro_umbral)
+SELECT {{corrida_id}}, e.lote_id, 'fact_facturacion', e.periodo, e.total, coalesce(c.total, 0),
+       abs(coalesce(c.total, 0) - e.total) <= greatest({{tolerancia_cop}}, abs(e.total) * {{tolerancia_pct}} / 100.0)
+FROM (SELECT lote_id, left(min(tipo) || ' ' || min(periodo_inicio) || '/' || max(periodo_fin), 30) AS periodo, sum(valor) AS total
+      FROM stg.facturacion
+      WHERE (grupo = 'TF' AND (motivo IS NULL OR motivo = 'CONTROL')) OR (es_control AND motivo = 'CONTROL')
+      GROUP BY 1) e
+JOIN (SELECT lote_id, sum(valor) AS total FROM fact_facturacion GROUP BY 1) c USING (lote_id)
 WHERE e.total <> 0;
 
 RESET search_path;

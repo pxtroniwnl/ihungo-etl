@@ -37,6 +37,125 @@ familias:
     sistema_origen: DRIVE_LIQUIDACION
     destino: [fact_liquidacion]
 
+  # ---- Pago quincenal 2024: variantes del mismo detalle diario (feb-Q2 a dic 2024) ----
+  # Mismas tablas dinámicas que las dos familias de arriba, con otros nombres de hoja ("DETALLADO DOMIC",
+  # "DETALLADO OLIMP ALIST", "Detallado domiciliario FLASH"...) y de columna (fecha / fecha_inicio_2, con o sin
+  # "suma_de_"). Solo para la carpeta de 2024; se excluyen copias de validación, auditorías y valores viejos.
+  - id: liq_2024_domi_fecha
+    descripcion: Pago quincenal 2024, detalle diario de domiciliarios (variante con columna fecha)
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/']
+    excluir: &liq24_excluir ['pendiente', 'novedad', 'validacion', 'valores viejos', 'auditoria', 'dias y pedidos',
+                             'pedidos especiales', 'no ejecutaron', 'disponibilidades']
+    hoja: &liq24_domi '^(detal+ado(\W+de)?|valor pagar)\W+(olimp\W+)?domic'
+    requeridas: [identificacion, fecha, valor_a_pagar]
+    tabla_raw: raw.liq_quincenal_2024_domi
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_domi_fecha_inicio
+    descripcion: Pago quincenal 2024, detalle diario de domiciliarios (variante con columna fecha_inicio_2)
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/']
+    excluir: *liq24_excluir
+    hoja: *liq24_domi
+    requeridas: [identificacion, fecha_inicio_2, valor_a_pagar]
+    tabla_raw: raw.liq_quincenal_2024_domi
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_alis_suma
+    descripcion: Pago quincenal 2024, detalle diario de alistadores (suma_de_valor_garantizado_alistador)
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/']
+    excluir: *liq24_excluir
+    hoja: &liq24_alis '^(detal+ado(\W+de)?|valor pagar)\W+(olimp\W+)?alist'
+    requeridas: [identificacion, fecha_inicio_2, suma_de_valor_garantizado_alistador]
+    tabla_raw: raw.liq_quincenal_2024_alis
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_alis_fecha
+    descripcion: Pago quincenal 2024, detalle diario de alistadores (fecha + garantizado_alistador)
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/']
+    excluir: *liq24_excluir
+    hoja: *liq24_alis
+    requeridas: [identificacion, fecha, garantizado_alistador]
+    tabla_raw: raw.liq_quincenal_2024_alis
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_alis_valor
+    descripcion: Pago quincenal 2024, detalle diario de alistadores (valor_garantizado_alistador)
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/']
+    excluir: *liq24_excluir
+    hoja: *liq24_alis
+    requeridas: [identificacion, fecha_inicio_2, valor_garantizado_alistador]
+    tabla_raw: raw.liq_quincenal_2024_alis
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  # ---- Pago quincenal ene a feb 2024: solo total por persona y quincena (no hay detalle diario) ----
+  # La fecha del pago es el fin de la quincena, tomado del nombre del archivo o la carpeta.
+  - id: liq_2024_total_liquidador
+    descripcion: Liquidador Q1 enero 2024 (26 dic a 10 ene), neto a pagar por persona
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/1 - enero q1[^/]*/liquidador q1']
+    excluir: *liq24_excluir
+    hoja: '^(domiciliarios|alistadores)$'
+    requeridas: [cedula, neto_a_pagar]
+    tabla_raw: raw.liq_quincenal_2024_total
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_total_cedula
+    descripcion: Pago quincenal Q1 febrero 2024 de domiciliarios y de carros/especiales, total por persona
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/3 - febrero q1[^/]*/(pago domiciliarios|pago de carros)']
+    excluir: *liq24_excluir
+    hoja: '^(pago de domiciliarios|hoja1)$'
+    requeridas: [cedula, total_a_pagar]
+    tabla_raw: raw.liq_quincenal_2024_total
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_total_domi
+    descripcion: Pago quincenal Q2 enero y Q2 febrero 2024 de domiciliarios, total por persona
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/2 - enero q2[^/]*/pagos de usuarios/pago q2 ene olimpica domiciliarios',
+            'liquidacion 2024/pago quincenal/4 - febrero q2[^/]*/q2 feb 11 al 25 consolidado']
+    excluir: *liq24_excluir
+    hoja: '^(hoja1|domiciliarios)$'
+    requeridas: [identificacion, valor_a_pagar]
+    tabla_raw: raw.liq_quincenal_2024_total
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_total_alis
+    descripcion: Pago quincenal Q2 enero y Q1 febrero 2024 de alistadores, total por persona
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/2 - enero q2[^/]*/pagos de usuarios/pago q2 ene olimpica alistadores',
+            'liquidacion 2024/pago quincenal/3 - febrero q1[^/]*/pago alistadoresolimpica']
+    excluir: *liq24_excluir
+    hoja: '^(garantizado alistadores|hoja1)$'
+    requeridas: [identificacion, suma_de_total_garantizado_alistador]
+    tabla_raw: raw.liq_quincenal_2024_total
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
+  - id: liq_2024_total_alis_q2feb
+    descripcion: Pago quincenal Q2 febrero 2024 de alistadores, total por persona
+    raiz: liquidaciones
+    rutas: ['liquidacion 2024/pago quincenal/4 - febrero q2[^/]*/q2 feb 11 al 25 consolidado']
+    excluir: *liq24_excluir
+    hoja: '^alistadores$'
+    requeridas: [identificacion, valor_a_pagar_alistadores]
+    tabla_raw: raw.liq_quincenal_2024_total
+    sistema_origen: DRIVE_LIQUIDACION
+    destino: [fact_liquidacion]
+
   - id: allocator
     descripcion: Turnos del Allocator (cualquier archivo que traiga la exportación)
     raiz: [liquidaciones, facturacion, historico]
@@ -66,6 +185,312 @@ familias:
     tabla_raw: raw.pedidos_explat
     sistema_origen: APP_WUALA_EXPLAT
     destino: [fact_pedido]
+
+  # ------------------------------------------------------------------------------------------------
+  # FACTURACIÓN (HISTORICO FACTURACION, 2024 en adelante). Todas van a fact_facturacion.
+  # Las reglas de versión, periodo, cliente y descarte de totales se aplican en sql/34_stg_facturacion.sql.
+  # Se excluyen carpetas de años anteriores, revisiones, diferencias, simulaciones y las herramientas
+  # de cálculo (El Facturador, informes Explat/Allocator), que no son facturas.
+  # ------------------------------------------------------------------------------------------------
+
+  - id: fac_total_factura
+    descripcion: Olímpica - hoja "Total Factura" de cada factura por concepto (motorizados, garantizados, servicios adicionales, transferencias, personal 360)
+    raiz: historico
+    rutas: ['^/1 - olimpica/']
+    excluir: &fac_excluir ['(^|/)[^/]*\b20(19|2[0-3])/', 'revision', 'diferencia', 'comparativo', 'simulac', 'el facturador', 'informe expl', 'explat y allocator']
+    hoja: '^total factura'
+    requeridas: [concepto, total]
+    tabla_raw: raw.fac_total_factura
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_negocio
+    descripcion: Olímpica - detalle por negocio (hojas por región, alistadores, motorizados fijos, apoyos, PLU de servicios adicionales)
+    raiz: historico
+    rutas: ['^/1 - olimpica/']
+    excluir: *fac_excluir
+    hoja: '^(?!total factura)'
+    requeridas: [negocio, nombre, total]
+    tabla_raw: raw.fac_negocio
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_resumen_pdv
+    descripcion: Resumen a cobrar por tienda (Salvator's semanal y Q, Hot Punto Múltiple, Olímpica FLASH motos)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^(?!detallado|consolidado|salvators|punto multiple|flash$|disponib|pedidos)'
+    requeridas: [pdv, total_a_cobrar]
+    tabla_raw: raw.fac_resumen_pdv
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_resumen_pventa
+    descripcion: Resumen a cobrar por tienda, variante con columna P. Venta
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^(?!detallado|consolidado|salvators|punto multiple|flash$|disponib|pedidos)'
+    requeridas: [p_venta, total_a_cobrar]
+    tabla_raw: raw.fac_resumen_pdv
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_resumen_zona
+    descripcion: Resumen a cobrar por zona (consolidados quincenales sin tienda)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^(?!detallado|consolidado|salvators|punto multiple|flash$|disponib|pedidos)'
+    requeridas: [zona, total_a_cobrar]
+    tabla_raw: raw.fac_resumen_pdv
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_resumen_cmx
+    descripcion: CMX SAS - facturación mensual por punto de venta
+    raiz: historico
+    rutas: ['^/cmx']
+    excluir: *fac_excluir
+    hoja: '^facturacion'
+    requeridas: [punto_de_venta, pedidos_facturados, total]
+    tabla_raw: raw.fac_resumen_pdv
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_tiendas
+    descripcion: Pedidos por demanda - A FACTURAR por tienda (Olímpica, columna Tiendas)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: &fac_hoja_demanda '^(a factu|afactu|factur|pedidos|tabla|hoja\s?\d)'
+    requeridas: [tiendas, a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_tienda
+    descripcion: Pedidos por demanda - variante columna Tienda
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: *fac_hoja_demanda
+    requeridas: [tienda, a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_etiquetas
+    descripcion: Pedidos por demanda - tabla dinámica (Etiquetas de fila)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: *fac_hoja_demanda
+    requeridas: [etiquetas_de_fila, a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_etiquetas_suma
+    descripcion: Pedidos por demanda - tabla dinámica con Suma de A Cobrar
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: *fac_hoja_demanda
+    requeridas: [etiquetas_de_fila, suma_de_a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_etiquetas_valor
+    descripcion: Pedidos por demanda - tabla dinámica con Suma de Valor a Cobrar (sin tienda)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: *fac_hoja_demanda
+    requeridas: [etiquetas_de_fila, suma_de_valor_a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_nombre_tienda
+    descripcion: Pedidos por demanda - tabla dinámica por ciudad y tienda (Olímpica 2025-2026, Cruz Verde)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: *fac_hoja_demanda
+    requeridas: [nombre_tienda, suma_de_valor_a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_demanda_eticos
+    descripcion: Pedidos por demanda - Éticos (zona y tienda, Total valor a cobrar)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: *fac_hoja_demanda
+    requeridas: [nombre_tienda, total_valor_a_cobrar]
+    tabla_raw: raw.fac_demanda
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_personal_fijo
+    descripcion: Personal fijo facturado por días (alistadores FLASH/SFS, asesores kiosko BPO, servicios postventa, IQVIA PBS)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^(?!detallado|apoyos|resumen)'
+    requeridas: [inicio_vigencia, dias_ejecutados, valor_dia_ordinario]
+    tabla_raw: raw.fac_personal_fijo
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_motos
+    descripcion: Olímpica - A facturar motos por tienda (Facturación Q motos 2026 y equivalentes)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^a ?factu'
+    requeridas: [p_venta, suma_de_valor_a_pagar]
+    tabla_raw: raw.fac_motos
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_motos_consolidado
+    descripcion: Olímpica - consolidado de motos por servicio (control)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^consolidado$'
+    requeridas: [servicios, suma_de_valor_a_pagar]
+    tabla_raw: raw.fac_motos
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_easy_track
+    descripcion: Olímpica EASY TRACK - información por pedido (pedidos flash, generales, mercado)
+    raiz: historico
+    rutas: ['easy track']
+    excluir: *fac_excluir
+    hoja: '^(informacion|hoja\s?\d)'
+    requeridas: [id_del_pedido, valor]
+    tabla_raw: raw.fac_easy_track
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_easy_track_detalle
+    descripcion: Olímpica EASY TRACK - hoja DETALLE (control)
+    raiz: historico
+    rutas: ['easy track']
+    excluir: *fac_excluir
+    hoja: '^detalle$'
+    requeridas: [suma_de_valor]
+    tabla_raw: raw.fac_easy_track
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_concepto_valor
+    descripcion: Facturas por concepto con valor unitario (call center Hot y Olímpica)
+    raiz: historico
+    rutas: ['.*']
+    excluir: *fac_excluir
+    hoja: '^(?!gasto)'
+    requeridas: [concepto, cantidad, valor_unit, valor_total]
+    tabla_raw: raw.fac_concepto
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_concepto_vehiculos
+    descripcion: Olímpica vehículos de apoyo - consolidado por concepto y distrito
+    raiz: historico
+    rutas: ['vehic']
+    excluir: *fac_excluir
+    hoja: '^consolidado$'
+    requeridas: [concepto, total]
+    tabla_raw: raw.fac_concepto
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_concepto_iqvia
+    descripcion: IQVIA - facturación mensual por descripción
+    raiz: historico
+    rutas: ['^/8 - iqvia/']
+    excluir: *fac_excluir
+    hoja: '\d{4}$'
+    requeridas: [descripcion, a_cobrar]
+    tabla_raw: raw.fac_concepto
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_concepto_call_center
+    descripcion: Olímpica domicilios call center - pedidos por periodo y tarifa
+    raiz: historico
+    rutas: ['call center']
+    excluir: *fac_excluir
+    hoja: '^(dom_|hoja\s?\d)'
+    requeridas: [pedidos, total]
+    tabla_raw: raw.fac_concepto
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  # En las tablas dinámicas la ciudad solo aparece en la primera fila del grupo: la llave es la tienda,
+  # así las filas de subtotal por ciudad y el "Total general" (sin tienda) no se copian.
+  - id: fac_vehiculos
+    descripcion: Olímpica vehículos de apoyo / pedidos especiales - resumen por tienda (tabla dinámica)
+    raiz: historico
+    rutas: ['vehic', 'pedidos esp']
+    excluir: *fac_excluir
+    hoja: '^(tabla|resumen)$'
+    requeridas: [punto_de_venta]
+    tabla_raw: raw.fac_vehiculos
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_vehiculos_escoge_un
+    descripcion: Olímpica vehículos de apoyo - variante "Escoge un punto de venta"
+    raiz: historico
+    rutas: ['vehic', 'pedidos esp']
+    excluir: *fac_excluir
+    hoja: '^(tabla|resumen)$'
+    requeridas: [escoge_un_punto_de_venta]
+    tabla_raw: raw.fac_vehiculos
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_vehiculos_escoge_el
+    descripcion: Olímpica vehículos de apoyo - variante "Escoge el punto de venta"
+    raiz: historico
+    rutas: ['vehic', 'pedidos esp']
+    excluir: *fac_excluir
+    hoja: '^(tabla|resumen)$'
+    requeridas: [escoge_el_punto_de_venta]
+    tabla_raw: raw.fac_vehiculos
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_vehiculos_tienda
+    descripcion: Olímpica pedidos especiales - resumen por tienda sin ciudad
+    raiz: historico
+    rutas: ['vehic', 'pedidos esp']
+    excluir: *fac_excluir
+    hoja: '^resumen$'
+    requeridas: [tienda, total]
+    tabla_raw: raw.fac_vehiculos
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
+
+  - id: fac_libre
+    descripcion: Olímpica "FACTURAS <mes> Q" - una hoja por factura emitida (se guarda por posición; control y conceptos sin detalle)
+    raiz: historico
+    rutas: ['/facturas[^/]*\bq\s?\d', '/facturas olimpica']
+    excluir: *fac_excluir
+    hoja: '.*'
+    requeridas: []          # sin encabezado fijo: cada fila se guarda como c1, c2, ...
+    tabla_raw: raw.fac_libre
+    sistema_origen: DRIVE_FACTURACION
+    destino: [fact_facturacion]
 
   - id: parametros
     descripcion: Calendario y catálogo de tiendas de los facturadores

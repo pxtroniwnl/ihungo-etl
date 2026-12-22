@@ -17,7 +17,7 @@ from pathlib import Path
 from . import calendario, config, db, extractor, inventario
 
 PASOS_BASE = ("00", "01", "02", "03", "04", "05", "06", "07")
-PASOS_TRANSFORMACION = ("30", "31", "32", "33", "40", "50", "70", "80", "90")
+PASOS_TRANSFORMACION = ("30", "31", "32", "33", "34", "40", "50", "70", "80", "90")
 DIR_CONTRATOS = config.RAIZ_REPO / "contratos"
 
 
@@ -215,7 +215,8 @@ def cmd_recibir_json(args, cfg):
           VALUES ('JSON', %s, %s, %s, %s, 'entrada_json', %s, %s, %s, now(), 'CONTRATO', %s, %s) RETURNING lote_id""",
           (xc["sistema_origen"], nombre, xc["version"], str(ruta.resolve())[:400], h,
            lote.get("periodo_desde"), lote.get("periodo_hasta"), len(registros), estado)).fetchone()[0]
-        cur.execute("INSERT INTO control.lote_prioridad VALUES (%s, 95)", (lote_id,))
+        # El contrato puede fijar su prioridad (p. ej. 75 para no pisar los valores de cobro del Facturador)
+        cur.execute("INSERT INTO control.lote_prioridad VALUES (%s, %s)", (lote_id, int(xc.get("prioridad", 95))))
         if errores:
             detalle = "; ".join(f"{'/'.join(map(str, e.path)) or '(raíz)'}: {e.message}" for e in errores[:5])
             cur.execute("""INSERT INTO gobierno.incidente (lote_id, tipo, severidad, descripcion, dominio)
