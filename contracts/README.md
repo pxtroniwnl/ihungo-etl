@@ -1,18 +1,27 @@
-# Contratos de datos
+# `contracts/` — data contracts
 
-Cada fuente que entra al ETL tiene un contrato: un JSON Schema con un bloque `x-contrato` que dice quién es el dueño, con qué frecuencia llega, cuál es la llave natural, a qué tabla va y qué fuente manda si dos traen el mismo registro.
+Every JSON source that feeds the ETL has a contract: a JSON Schema (Draft 2020-12) plus an `x-contrato` block stating owner, frequency, natural key, destination table, priority and which source wins when two carry the same record.
 
-## Reglas
-- Un archivo por contrato y versión: `<nombre>.v<mayor>.json`.
-- Versión semántica: un campo nuevo opcional sube la versión menor (1.1.0); quitar o cambiar un campo sube la mayor (2.0.0) y se avisa al dueño del dato antes de activarla.
-- Ningún contrato pide cédulas, nombres, correos ni teléfonos. Las personas se identifican con el id del sistema de origen y se traducen con `map_codigo_fuente`.
-- El ETL valida cada lote contra su contrato antes de guardarlo en `raw`. Si no cumple, el lote se rechaza completo y queda en `meta_lote` con estado RECHAZADO.
+| Contract | Source system | Destination | Priority |
+|---|---|---|---|
+| `pedidos_wuala.v1.json` (v1.1.0) | APP_WUALA | `dw.fact_pedido` | 75 (below the Facturador, which carries billing values) |
+| `turnos_allocator.v1.json` | Allocator | `dw.fact_turno` | 75 |
+| `liquidacion_plataforma.v1.json` | settlement platform | `dw.fact_liquidacion` | 100 |
 
-## Agregar una fuente nueva
-1. Escribir el contrato y que lo apruebe el dueño del dato.
-2. Crear su tabla en `raw` (el JSON se guarda tal cual en una columna `jsonb`).
-3. Escribir su limpieza en `sql/3x_stg_<fuente>.sql`, que deja las filas con las mismas columnas de `stg` que ya usan las demás fuentes.
-4. Cargar las equivalencias de códigos (tiendas, clientes, personas) en `map_codigo_fuente`.
-5. Probar con un lote de ejemplo y activar la fuente en `config.yaml`.
+## Rules
 
-`pedidos_wuala.v1.json` es un ejemplo de referencia, no un acuerdo vigente.
+- One file per contract and major version: `<name>.v<major>.json`.
+- Semantic versioning: a new optional field bumps the minor (1.1.0); removing or changing a field bumps the major (2.0.0) and the data owner is notified before activation.
+- No contract carries clear national IDs, names, e-mails or phones. People are identified by the source system's ID (translated through `dw.map_codigo_fuente`) or by `cedula_hash` (HMAC with the shared salt).
+- `ihungo-etl recibir-json` validates the whole batch before storing it in `raw.json_<name>`. A non-compliant batch is rejected whole (`meta_lote.estado_carga = RECHAZADO`, BLOQUEO incident).
+- Contracts are also loaded into `gobierno.contrato` by `governance/generar.py`.
+
+## Adding a source
+
+1. Write the contract and get the data owner's approval.
+2. The raw table `raw.json_<name>` is created automatically (`jsonb` per record).
+3. Add its branch to `sql/10_staging/3x_stg_<target>.sql`, producing the same `stg` columns as the other sources.
+4. Load code mappings (stores, clients, people) into `dw.map_codigo_fuente`.
+5. Test with a sample batch: `ihungo-etl recibir-json sample.json --contrato <name> --transformar`.
+
+Full guide: [docs/10-adding-a-source](../docs/10-adding-a-source.md).

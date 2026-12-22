@@ -188,7 +188,7 @@ familias:
 
   # ------------------------------------------------------------------------------------------------
   # FACTURACIÓN (HISTORICO FACTURACION, 2024 en adelante). Todas van a fact_facturacion.
-  # Las reglas de versión, periodo, cliente y descarte de totales se aplican en sql/34_stg_facturacion.sql.
+  # Las reglas de versión, periodo, cliente y descarte de totales se aplican en sql/10_staging/34_stg_facturacion.sql.
   # Se excluyen carpetas de años anteriores, revisiones, diferencias, simulaciones y las herramientas
   # de cálculo (El Facturador, informes Explat/Allocator), que no son facturas.
   # ------------------------------------------------------------------------------------------------

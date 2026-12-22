@@ -2,7 +2,7 @@
 -- y aplica las reglas de negocio. Cada fila queda con motivo NULL (se carga a fact_facturacion) o con el motivo
 -- por el que no se carga (control, duplicado, total, fuera de rango...). Nada se borra: todo se puede auditar.
 --
--- Reglas (docs/09_decisiones_y_pendientes.md):
+-- Reglas (docs/11-decisions-and-backlog.md):
 --  R1 Cliente por carpeta; programa y tipo de factura por archivo y hoja (util.cliente_factura / util.tipo_factura).
 --  R2 Periodo por nombre de archivo (o de hoja para Hot, IQVIA y call center), luego carpeta (util.periodo_factura).
 --  R3 Filas de total/subtotal no se cargan.

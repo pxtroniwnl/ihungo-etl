@@ -33,7 +33,7 @@ CROSS JOIN LATERAL (SELECT r.datos AS d) x
 JOIN dw.meta_lote l ON l.lote_id = r.lote_id AND l.estado_carga NOT IN ('REEMPLAZADO', 'RECHAZADO')
 LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id
 UNION ALL
--- Turnos limpios y valorados por la plataforma de liquidación (contratos/turnos_allocator.v1.json).
+-- Turnos limpios y valorados por la plataforma de liquidación (contracts/turnos_allocator.v1.json).
 -- Traen cedula_hash, nunca la cédula; las horas ya vienen calculadas (tolerancia de llegada tarde incluida).
 SELECT r.lote_id, r.hoja, r.fila, 'raw.json_turnos_allocator',
        (d->>'id_disponibilidad')::bigint, NULL, d->>'cedula_hash', NULL,

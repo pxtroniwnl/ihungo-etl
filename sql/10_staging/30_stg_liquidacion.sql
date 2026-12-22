@@ -65,7 +65,7 @@ WITH base AS (
                                     d->>'suma_de_total_garantizado_alistador', d->>'valor_a_pagar_alistadores')) AS valor) t
   WHERE t.valor > 0
   UNION ALL
-  -- Liquidación aprobada por la plataforma (contratos/liquidacion_plataforma.v1.json): trae cedula_hash, no la cédula
+  -- Liquidación aprobada por la plataforma (contracts/liquidacion_plataforma.v1.json): trae cedula_hash, no la cédula
   SELECT r.lote_id, r.hoja, r.fila, 'raw.json_liquidacion_plataforma', d,
          NULL, NULL, (d->>'fecha')::date, d->>'punto_venta', d->>'ciudad', d->>'regional', d->>'cod_centro_costo',
          d->>'comercio', d->>'servicio', d->>'tipo_dia',

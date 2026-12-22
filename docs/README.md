@@ -1,46 +1,36 @@
-# Documentación de ihungo-etl
+# ihungo-etl documentation
 
-Todo lo que hay que saber del ETL de facturación y liquidación de ihungo: de dónde sale cada dato, cómo entra, a dónde va, cómo se consulta y cómo se gobierna. Los diagramas están en Mermaid, así que GitHub los muestra dibujados.
+Everything about the billing and payroll pipeline: where each figure comes from, how it gets in, where it lands, how to query it and how it is governed. Diagrams are Mermaid, so GitHub and VS Code (`Ctrl+Shift+V` with the *Markdown Preview Mermaid* extension) draw them.
 
-| # | Documento | Qué responde |
-|---|---|---|
-| 1 | [Arquitectura](01_arquitectura.md) | ¿Qué piezas hay, por qué así, qué capas tiene la base, qué stack usa y cómo se protegen los datos? |
-| 2 | [Flujo de datos](02_flujo_datos.md) | ¿De dónde sale cada dato, cómo entra, a qué columna va (linaje por columna) y cómo sale? |
-| 3 | [Paso a paso del ETL](03_paso_a_paso.md) | ¿Qué hace cada paso de una corrida: inventario, extracción, staging, cuarentena, dimensiones, hechos, conciliación, calidad? |
-| 4 | [Modelo de datos](04_modelo_datos.md) | Diagrama entidad-relación de la estrella y reglas del modelo. *(generado)* |
-| 5 | [Diccionario de datos](05_diccionario_datos.md) | Las 208 columnas: tipo, llave, clasificación, descripción y regla. *(generado)* |
-| 6 | [Gobernanza de datos](06_gobernanza.md) | Dueños, clasificación y acceso, calidad, linaje, incidentes, contratos y monitoreo. |
-| 6b | [Catálogo de gobierno](06b_catalogo_gobierno.md) | Dominios, glosario de KPI, las 13 reglas de calidad, roles y matriz de acceso por columna. *(generado)* |
-| 7 | [Fuentes nuevas](07_fuentes_nuevas.md) | Cómo ingestar más Excel, formatos nuevos, lotes JSON por contrato y APIs. |
-| 8 | [Operación](08_operacion.md) | Instalar, correr, programar, respaldar, revisar y resolver problemas. |
-| 9 | [Decisiones y pendientes](09_decisiones_y_pendientes.md) | Qué se decidió, qué falta decidir y qué viene en la segunda ola. |
-| 10 | [Correrlo en Visual Studio Code](10_correr_en_vscode.md) | Paso a paso con tareas de un clic, depuración y consultas a la base dentro de VS Code. |
+## Reading order
 
-Páginas visuales (descárgalas y ábrelas en el navegador):
+| # | Document | Answers | Diagrams |
+|---|---|---|---|
+| 1 | [Overview](01-overview.md) | What is the business, which sources exist, what does each Spanish term mean? Column-level lineage. | data flow |
+| 2 | [C4 context & containers](02-c4-context.md) | Who uses the system, which external systems feed it, what runs where? | C4 L1, C4 L2 |
+| 3 | [Architecture](03-architecture.md) | Why ELT, which layers the database has, which Python components exist, how data is protected. | layers, components |
+| 4 | [Pipeline DAG](04-pipeline-dag.md) | What every step of a run does, in which order, and what it decides. | DAG, decision flow |
+| 5 | [Data model](05-data-model.md) | The star schema: facts, dimensions, keys. *(generated)* | entity-relationship |
+| 6 | [Sequence diagrams](06-sequence-diagrams.md) | How components talk during `correr`, `recibir-json` and `iniciar-base`. | sequence |
+| 7 | [Data dictionary](07-data-dictionary.md) | Every column: type, key, classification, description. *(generated)* | — |
+| 8 | [Governance](08-governance.md) · [8b catalog](08b-governance-catalog.md) | Owners, access, quality rules, lineage, incidents, contracts. *(8b generated)* | governance flow, incident states |
+| 9 | [Operations](09-operations.md) | Install, run, schedule, back up, VS Code tasks, troubleshooting. | — |
+| 10 | [Adding a source](10-adding-a-source.md) | New Excel format, JSON contract or API. | onboarding flow |
+| 11 | [Decisions & backlog](11-decisions-and-backlog.md) | What was decided, what is pending, known risks. | — |
 
-- [`modelo_estrella.html`](modelo_estrella.html): diagrama del modelo, gobernanza y diccionario navegable.
-- [`arquitectura_etl.html`](arquitectura_etl.html): arquitectura y paso a paso, con diagramas.
+Visual pages (download and open in a browser):
 
-## Mapa rápido
+- [`html/modelo_estrella.html`](html/modelo_estrella.html): star model diagram, governance and browsable dictionary (generated, Spanish).
+- [`html/arquitectura_etl.html`](html/arquitectura_etl.html): original architecture walkthrough (legacy, Spanish).
 
-```mermaid
-flowchart LR
-  A["Excel en Google Drive<br/>(solo lectura)"] --> B["Python<br/>inventario + extracción"]
-  J["Lotes JSON<br/>(contratos)"] --> B
-  B --> C[("PostgreSQL 16<br/>raw → stg → dw")]
-  C --> D["mart<br/>vistas de consumo"]
-  C --> E["gobierno<br/>diccionario, calidad,<br/>linaje, incidentes"]
-  D --> F["Power BI · Excel · SQL · Python"]
+## Keeping docs current
+
+Docs 5, 7 and 8b and the HTML model page are generated from code:
+
+```bash
+uv run python model/generar.py        # sql/00_setup/01_dw.sql + docs/html/modelo_estrella.html
+uv run python governance/generar.py   # sql/00_setup/04_catalogo.sql + 05_permisos.sql
+uv run python docs/generar_docs.py    # docs/05, 07, 08b
 ```
 
-## Mantener la documentación al día
-
-Los documentos 4, 5 y 6b se generan desde el código:
-
-```powershell
-python modelo/generar.py      # sql/01_dw.sql y docs/modelo_estrella.html
-python gobierno/generar.py    # sql/04_catalogo.sql y sql/05_permisos.sql
-python docs/generar_docs.py   # docs/04, 05 y 06b
-```
-
-Los demás se editan a mano cuando cambia el comportamiento del ETL. La regla es que **ningún cambio de código entra sin su cambio de documentación**.
+The rest are written by hand. Rule: **no behavior change ships without its doc change.**

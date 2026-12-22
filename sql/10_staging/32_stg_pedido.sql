@@ -18,7 +18,7 @@ WITH w AS (
   LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id
   WHERE util.limpio(r.datos->>'tipo_de_orden') IS DISTINCT FROM 'DISPONIBILIDAD'   -- esas filas son turnos, no pedidos
 ), j AS (
-  -- Lotes JSON que llegan por contrato (contratos/pedidos_wuala.v1.json). Códigos externos se traducen con map_codigo_fuente.
+  -- Lotes JSON que llegan por contrato (contracts/pedidos_wuala.v1.json). Códigos externos se traducen con map_codigo_fuente.
   SELECT r.lote_id, r.hoja, r.fila, 'raw.json_pedidos_wuala'::text AS tabla_raw, r.datos AS d, l.recibido_en, l.sistema_origen,
          coalesce(p.prioridad, 0) AS prioridad,
          util.cliente(r.datos->>'cod_comercio', NULL) AS cliente,

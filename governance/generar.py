@@ -103,7 +103,7 @@ POLITICAS = [
 ORDEN_CLS = {"INT": 0, "CONF": 1, "PII": 2}
 
 def catalogo():
-    o = ["-- Generado por gobierno/generar.py desde esquema.py, descripciones.py y contratos/. No editar a mano.",
+    o = ["-- Generado por governance/generar.py desde esquema.py, descripciones.py y contracts/. No editar a mano.",
          "BEGIN;", "DELETE FROM gobierno.catalogo_columna; DELETE FROM gobierno.catalogo_tabla;"]
     for d in DOMINIOS:
         o.append(f"INSERT INTO gobierno.dominio (dominio, descripcion, dueno_rol, administrador_rol, custodio_rol) VALUES ({', '.join(map(q, d))})"
@@ -131,7 +131,7 @@ def catalogo():
     return "\n".join(o) + "\n"
 
 def permisos():
-    o = ["-- Generado por gobierno/generar.py. Los permisos salen de la clasificación de cada columna en esquema.py.",
+    o = ["-- Generado por governance/generar.py. Los permisos salen de la clasificación de cada columna en esquema.py.",
          "-- lector: INT · analista: INT + CONF · datos_personales: todo. Nadie distinto de etl_carga escribe en dw.", "BEGIN;"]
     for rol, *_ in POLITICAS:
         o.append(f"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{rol}') THEN CREATE ROLE {rol} NOLOGIN; END IF; END $$;")

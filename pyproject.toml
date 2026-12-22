@@ -1,7 +1,7 @@
 [project]
 name = "ihungo-etl"
 version = "0.1.0"
-description = "ETL de facturación y liquidación de ihungo: Excel y JSON a PostgreSQL (modelo estrella v2.2 con gobernanza)"
+description = "ihungo billing and payroll ETL: Excel and JSON to PostgreSQL (star schema v2.2 with built-in governance)"
 requires-python = ">=3.11"
 dependencies = [
   "python-calamine>=0.3",

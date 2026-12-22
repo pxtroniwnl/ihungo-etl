@@ -1,4 +1,4 @@
--- Generado por gobierno/generar.py. Los permisos salen de la clasificación de cada columna en esquema.py.
+-- Generado por governance/generar.py. Los permisos salen de la clasificación de cada columna en esquema.py.
 -- lector: INT · analista: INT + CONF · datos_personales: todo. Nadie distinto de etl_carga escribe en dw.
 BEGIN;
 DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lector') THEN CREATE ROLE lector NOLOGIN; END IF; END $$;

@@ -1,4 +1,4 @@
--- Generado por gobierno/generar.py desde esquema.py, descripciones.py y contratos/. No editar a mano.
+-- Generado por governance/generar.py desde esquema.py, descripciones.py y contracts/. No editar a mano.
 BEGIN;
 DELETE FROM gobierno.catalogo_columna; DELETE FROM gobierno.catalogo_tabla;
 INSERT INTO gobierno.dominio (dominio, descripcion, dueno_rol, administrador_rol, custodio_rol) VALUES ('Facturación', 'Lo que se cobra a cada cliente por PDV y periodo.', 'Líder de facturación', 'Analista de facturación', 'Equipo de datos/TI') ON CONFLICT (dominio) DO UPDATE SET descripcion = EXCLUDED.descripcion, dueno_rol = EXCLUDED.dueno_rol, administrador_rol = EXCLUDED.administrador_rol, custodio_rol = EXCLUDED.custodio_rol;
