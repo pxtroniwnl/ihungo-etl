@@ -12,3 +12,6 @@ __pycache__/
 *.egg-info/
 .venv/
 .pytest_cache/
+
+# Separate app, versioned elsewhere
+liquidacion-plataforma/
