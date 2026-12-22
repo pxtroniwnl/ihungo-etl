@@ -54,8 +54,14 @@ def detectar(wb: CalamineWorkbook, familias, filas_busqueda=15):
         if not candidatas:
             continue
         try:
-            cabeza = wb.get_sheet_by_name(nombre).to_python(nrows=filas_busqueda)
+            # skip_empty_area=False igual que en filas(): si no, en hojas que no empiezan en A1 el índice
+            # del encabezado y las columnas quedan corridos respecto a los datos y no se lee ninguna fila.
+            cabeza = wb.get_sheet_by_name(nombre).to_python(skip_empty_area=False, nrows=filas_busqueda)
         except Exception:
+            continue
+        libres = [f for f in candidatas if not f.requeridas]
+        if libres:  # familia sin encabezado fijo: la hoja entera se guarda por posición (c1, c2, ...)
+            salida.append(HojaDetectada(nombre, libres[0], -1, []))
             continue
         hecho = False
         for i, fila in enumerate(cabeza):
@@ -79,10 +85,24 @@ def filas(wb: CalamineWorkbook, hoja: HojaDetectada, max_vacias=50):
     Esas filas se cuentan en `hoja.filas_plantilla`."""
     datos = wb.get_sheet_by_name(hoja.nombre).to_python(skip_empty_area=False)
     vacias = 0
+    libre = not hoja.familia.requeridas
     ncols = len(hoja.columnas)
     for idx in range(hoja.fila_encabezado + 1, len(datos)):
         fila = datos[idx]
         reg = {}
+        if libre:
+            for j, v in enumerate(fila):
+                t = a_texto(v)
+                if t is not None:
+                    reg[f"c{j + 1}"] = t
+            if reg:
+                vacias = 0
+                yield idx + 1, reg
+            else:
+                vacias += 1
+                if vacias >= max_vacias:
+                    break
+            continue
         for j in range(min(ncols, len(fila))):
             t = a_texto(fila[j])
             if t is not None:

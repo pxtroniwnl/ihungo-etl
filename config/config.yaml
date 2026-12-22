@@ -9,7 +9,7 @@ raices:
   # Carpeta local donde caen los JSON de fuentes nuevas (uno por lote)
   entrada_json: 'C:\ihungo-etl\entrada'
 
-extensiones: [".xlsx", ".xlsm"]
+extensiones: [".xlsx", ".xlsm", ".xls"]   # .xls: facturas Olímpica 2025 (calamine los lee)
 
 # Archivos que nunca se leen (se comparan sin tildes y en minúsculas contra la ruta relativa)
 excluir_global:
