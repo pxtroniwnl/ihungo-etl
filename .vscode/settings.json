@@ -9,5 +9,6 @@
   "files.encoding": "utf8",
   "files.eol": "\n",
   "files.exclude": { "**/__pycache__": true, "**/*.egg-info": true, ".pytest_cache": true },
-  "markdown.preview.breaks": false
+  "markdown.preview.breaks": false,
+  "python.terminal.useEnvFile": true
 }
