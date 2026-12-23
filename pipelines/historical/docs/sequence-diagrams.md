@@ -1,4 +1,4 @@
-# 6. Sequence diagrams
+# Sequence diagrams
 
 How the components talk to each other over time. The participants are the CLI (`src/ihungo_etl/cli.py`), its modules, the file system and PostgreSQL.
 
@@ -64,40 +64,7 @@ sequenceDiagram
   Note over CLI,DB: On any exception: ROLLBACK, corrida = FALLIDA, re-raise
 ```
 
-> Batches are registered and committed **before** extraction (steps 9–20). If extraction of a file fails or the process dies, that file's `archivo_visto` entry already matches, so the next *incremental* run skips it. Use `--completo`, or touch the file, to recover. This is tracked in [11-decisions-and-backlog](11-decisions-and-backlog.md#known-risks).
-
-## `ihungo-etl recibir-json FILE --contrato NAME [--transformar]`
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant SRC as Source system
-  participant IN as JSON inbox
-  participant CLI as cli.cmd_recibir_json
-  participant CT as contracts/NAME.vN.json
-  participant DB as PostgreSQL
-
-  SRC->>IN: batch.json
-  CLI->>IN: read file
-  CLI->>CT: load schema + x-contrato (name from --contrato or lote.contrato)
-  CLI->>CLI: Draft 2020-12 validation of the whole batch
-  CLI->>DB: SHA-256 already in meta_lote?
-  alt already received
-    CLI-->>SRC: nothing to do (exit 0)
-  else new
-    alt invalid
-      CLI->>DB: meta_lote RECHAZADO + lote_prioridad
-      CLI->>DB: gobierno.incidente CONTRATO (BLOQUEO) · COMMIT
-      CLI-->>SRC: exit code 2 + first errors
-    else valid
-      CLI->>DB: meta_lote EXTRAIDO + lote_prioridad (x-contrato.prioridad, default 95)
-      CLI->>DB: COPY records → raw.json_NAME · COMMIT
-      opt --transformar
-        CLI->>DB: new corrida, SQL steps 30→90, quality rules
-      end
-    end
-  end
-```
+> Batches are registered and committed **before** extraction (steps 9–20). If extraction of a file fails or the process dies, that file's `archivo_visto` entry already matches, so the next *incremental* run skips it. Use `--completo`, or touch the file, to recover. This is tracked in [decisions-and-backlog](decisions-and-backlog.md#known-risks).
 
 ## `ihungo-etl iniciar-base [--forzar]`
 
@@ -116,6 +83,7 @@ sequenceDiagram
     CLI-->>Op: "already created" (exit 0)
   else
     opt --forzar
+      CLI->>DB: any batch not EXCEL? → stop (exit 1)
       CLI->>DB: DROP SCHEMA mart, stg, cuarentena, raw, gobierno, control, dw, util CASCADE
     end
     loop 00 → 07
@@ -125,7 +93,7 @@ sequenceDiagram
     CLI->>CAL: 2023-01-01 … 2027-12-31
     CAL-->>CLI: rows with holidays + fortnight
     CLI->>DB: COPY dw.dim_fecha · COMMIT
-    CLI->>DB: create raw tables for every family and contract
+    CLI->>DB: create raw tables for every family
     CLI->>DB: execute sql/40_marts/90_mart.sql · COMMIT
     CLI-->>Op: "Base lista."
   end

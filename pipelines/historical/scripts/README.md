@@ -6,10 +6,9 @@
 |---|---|
 | `instalar.ps1` | One-time install: checks Docker/Python, creates `.env` with random secrets, `docker compose up -d`, creates `.venv`, installs the package, runs `iniciar-base`. |
 | `correr.ps1` | Runs `ihungo-etl correr` (forwards arguments such as `--completo`) and logs to `logs\corrida_YYYYMMDD_HHMM.log`. |
-| `respaldar.ps1` | `pg_dump -Fc` into `respaldos\`, keeping the 14 most recent. |
-| `programar_tarea.ps1` | Registers a Windows scheduled task: run + backup daily at 06:30. |
+| `programar_tarea.ps1` | Registers a Windows scheduled task: run + backup (root `scripts/respaldar.ps1`) daily at 06:30. |
 
-All of them `cd` to the repository root first, so they can be called from anywhere.
+All of them `cd` to where they need to be first, so they can be called from anywhere.
 
 ## `maintenance/` — one-off Python utilities
 

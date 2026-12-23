@@ -2,7 +2,7 @@
 
 | File | Contents |
 |---|---|
-| `config.yaml` | `version_etl`, `version_modelo`; `raices` (root folders to scan: `liquidaciones`, `historico`, `facturacion`, `entrada_json`); `extensiones`; `excluir_global` (path fragments never read, compared lowercase and without accents); `precedencia` (path pattern → version → priority); `calidad` (quarantine and reconciliation thresholds); `lectura` (reader settings). |
+| `config.yaml` | `version_etl`, `version_modelo`; `raices` (root folders to scan: `liquidaciones`, `historico`, `facturacion`); `extensiones`; `excluir_global` (path fragments never read, compared lowercase and without accents); `precedencia` (path pattern → version → priority); `calidad` (quarantine and reconciliation thresholds); `lectura` (reader settings). |
 | `familias.yaml` | The 44 **families**: one entry per recognized sheet format. |
 
 ## Family fields
@@ -20,6 +20,6 @@
   destino: [fact_liquidacion]
 ```
 
-A sheet joins the **first** family that accepts it. Test changes with `ihungo-etl correr --simular --familia <id>`. Details: [docs/01-overview](../docs/01-overview.md#how-a-sheet-is-recognized-families).
+A sheet joins the **first** family that accepts it. Test changes with `ihungo-etl correr --simular --familia <id>`. Details: [docs/overview](../docs/overview.md#how-a-sheet-is-recognized-families).
 
 Root paths are Windows paths (`G:\…`). Override them per run with `--raiz-liquidaciones`, `--raiz-historico`, `--raiz-facturacion`. Secrets never go here; they live in `.env`.

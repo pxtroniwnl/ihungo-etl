@@ -1,8 +1,10 @@
-# 12. Project status and roadmap to production
+# Project status and roadmap to production
+
+> Written on 2026-12-22, before the repository was split. The current design is in the [README](README.md); this page keeps the gap analysis and later phases. Where they differ, the README wins.
 
 ## Where the project is today
 
-> **What exists in this repository is Phase 1: the historical consolidation ETL.** Its job was to take years of Excel workbooks (2024–2026) from Google Drive, consolidate them, and **create and populate the database**: the star schema, governance, quality rules and mart views.
+> **What exists today is Phase 1: the historical consolidation ETL.** Its job was to take years of Excel workbooks (2024–2026) from Google Drive, consolidate them, and **create and populate the database**: the star schema, governance, quality rules and mart views.
 >
 > **It is not yet a production ingestion system.** It runs on one Windows PC, is started by hand or by a scheduled task, and reads mostly from a synced Drive folder.
 
@@ -18,7 +20,7 @@ flowchart LR
   classDef later fill:#999,stroke:#6b6b6b,color:#fff
 ```
 
-| | Phase 1 (this repo, today) | Production target |
+| | Phase 1 (historical pipeline) | Production target |
 |---|---|---|
 | Goal | One-off and periodic consolidation of history; create the DB | Continuous, reliable ingestion that feeds daily operations |
 | Sources | Excel on a synced Google Drive (`G:`), JSON files dropped in a folder | APIs (pull and push), JSON batches, manual file uploads, SFTP/cloud storage, events |
@@ -35,7 +37,7 @@ These parts were designed for continuous ingestion and carry over as-is:
 
 - **The database itself:** layers `raw → stg → cuarentena → dw → mart`, the star model v2.2 and every historical record, with lineage down to file, sheet and row.
 - **Batch model:** every delivery is a `dw.meta_lote` row with fingerprint, source system, contract, status and priority. Any new channel (API call, upload, file) becomes a batch the same way.
-- **Data contracts** (`contracts/`): JSON Schema + `x-contrato`, validated before anything lands in `raw`. Three already exist: `pedidos_wuala`, `turnos_allocator`, `liquidacion_plataforma`.
+- **Draft contracts** ([`contracts/`](contracts/README.md)): to be rewritten from what WUALA and ALLOCATOR can deliver.
 - **Precedence and deduplication:** which source wins when several carry the same record (`control.lote_prioridad`, `control.duplicado`).
 - **Code mapping:** `dw.map_codigo_fuente` translates each system's store and person codes to warehouse keys.
 - **Governance as code:** catalog, quality rules, incidents, reconciliation and column-level access are generated, not hand-maintained.
@@ -45,15 +47,15 @@ These parts were designed for continuous ingestion and carry over as-is:
 
 | Area | Gap today | Needed |
 |---|---|---|
-| Ingestion channels | Only `recibir-json` on a local file and the Drive walker | An ingestion layer: API connectors (pull), an HTTP endpoint for pushes/webhooks, a manual upload channel, a landing zone for files |
+| Ingestion channels | Only the Drive walker | An ingestion layer: API connectors (pull), an HTTP endpoint for pushes/webhooks, a manual upload channel, a landing zone for files |
 | Hosting | Windows PC with `G:` | Server/cloud deployment; Drive (if still needed) read through its API instead of a mounted drive |
 | Orchestration | One linear CLI run | An orchestrator with per-source schedules, retries, backfills and dependencies |
 | Incremental processing | Every run recomputes all raw history (~1 h on full data) | Transform only affected batches or partitions |
-| Reliability | A failed extraction is not retried incrementally ([known risk #1](11-decisions-and-backlog.md#known-risks)) | Retries, dead-letter handling, idempotent re-delivery |
+| Reliability | A failed extraction is not retried incrementally ([known risk #1](../historical/docs/decisions-and-backlog.md#known-risks)) | Retries, dead-letter handling, idempotent re-delivery |
 | Security | Local access only, secrets in a `.env` file | Authentication for users and services, secret manager, network policies, audit |
 | Observability | Logs and SQL views | Metrics, alerts on failed runs, freshness and quality SLAs per source |
 | Delivery | Manual install, no CI | CI (tests, lint, SQL checks), versioned schema migrations, staging environment |
-| Settlement platform | Contracts exist but nothing produces them yet ([risk #3](11-decisions-and-backlog.md#known-risks)) | Exporter or API push from the platform into the ingestion layer |
+| Settlement platform | Draft contracts only; nothing produces them | Exporter or API push from the platform into the ingestion layer |
 
 ## Proposed target architecture
 
@@ -79,7 +81,7 @@ flowchart LR
 
   subgraph CORE["Phase 1 core (reused)"]
     REG["Batch registration<br/>meta_lote · fingerprint · priority"]:::reuse
-    VAL["Contract validation<br/>contracts/*.json"]:::reuse
+    VAL["Contract validation<br/>contracts/*.json"]:::new
     DB[("PostgreSQL warehouse<br/>raw → stg → cuarentena → dw → mart<br/>+ gobierno, control")]:::reuse
   end
 
@@ -107,7 +109,7 @@ Legend: green = built in Phase 1 and reused · blue = to build · grey = externa
 **Guiding principles for the next phases:**
 
 1. **Every channel ends as a batch.** Whatever the entry point (API, upload, file, webhook), the payload is stored unchanged in a landing zone, registered in `meta_lote` with a fingerprint, and validated against its contract. One path into `raw`, so lineage, reprocessing and governance work the same for every source.
-2. **Contracts first.** No new source goes live without a versioned contract approved by its data owner ([10-adding-a-source](10-adding-a-source.md)).
+2. **Contracts first.** No new source goes live without a versioned contract approved by its data owner ([contracts](contracts/README.md)).
 3. **The warehouse model stays the integration point.** New sources add staging branches; facts, dimensions, marts and governance keep their shape.
 4. **History stays reproducible.** The Phase 1 historical load remains re-runnable from `raw`, and Excel remains one more source type, not a special case.
 
@@ -124,4 +126,4 @@ Legend: green = built in Phase 1 and reused · blue = to build · grey = externa
 | Identity of people across systems | Shared HMAC salt in producers vs source IDs + `map_codigo_fuente` |
 | Processing model | Keep SQL-in-PostgreSQL transforms (made incremental) vs adopt a transformation framework |
 
-Record each decision in [11-decisions-and-backlog](11-decisions-and-backlog.md) when it is taken.
+Record each decision in [decisions-and-backlog](../historical/docs/decisions-and-backlog.md) when it is taken.

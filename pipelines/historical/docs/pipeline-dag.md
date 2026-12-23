@@ -1,4 +1,4 @@
-# 4. Pipeline DAG: what each step does
+# Pipeline DAG: what each step does
 
 ## The DAG
 
@@ -42,10 +42,10 @@ The SQL steps run strictly in file order (30 → 31 → 32 → 33 → 34 → 40 
 
 ```mermaid
 flowchart LR
-  F{{"--forzar?"}} -->|yes| DROP["drop every ETL schema"]
+  F{{"--forzar?"}} -->|yes| DROP["drop every ETL schema<br/>(refused if a batch is not EXCEL)"]
   F -->|no| S00
   DROP --> S00
-  S00["00 schemas + extensions"] --> S01["01 dw DDL<br/>(generated)"] --> S02["02 control + gobierno"] --> S03["03 control/util functions"] --> S04["04 catalog<br/>(generated)"] --> S05["05 grants<br/>(generated)"] --> S06["06 seeds"] --> S07["07 layer grants"] --> CAL["dim_fecha 2023-2027<br/>calendario.py"] --> RAWT["raw tables for every<br/>family + contract"] --> S90["90 mart views"]
+  S00["00 schemas + extensions"] --> S01["01 dw DDL<br/>(generated)"] --> S02["02 control + gobierno"] --> S03["03 control/util functions"] --> S04["04 catalog<br/>(generated)"] --> S05["05 grants<br/>(generated)"] --> S06["06 seeds"] --> S07["07 layer grants"] --> CAL["dim_fecha 2023-2027<br/>calendario.py"] --> RAWT["raw tables for every<br/>family"] --> S90["90 mart views"]
 ```
 
 ## Decision flow of one run
@@ -103,7 +103,7 @@ When the same record arrives in several files, the highest priority wins. Priori
 | INFO | `informacion`, `info`, `informe` | 50 |
 | BASE | anything else | 10 |
 
-SQL adjustments: Wuala export +10 over the Explat report; shifts +5 when the row has `valor_final_total_horas` (settled version). JSON batches take the contract's `x-contrato.prioridad` (default 95; `pedidos_wuala` 75, `turnos_allocator` 75, `liquidacion_plataforma` 100). Ties: most recent file, then highest `lote_id`. **This rule is still pending business confirmation.**
+SQL adjustments: Wuala export +10 over the Explat report; shifts +5 when the row has `valor_final_total_horas` (settled version). Ties: most recent file, then highest `lote_id`. **This rule is still pending business confirmation.**
 
 ## Step 3 · Extraction (`extractor.py`, `lector_excel.py`)
 
@@ -119,9 +119,9 @@ SQL adjustments: Wuala export +10 over the Explat report; shifts +5 when the row
 
 | File | Result |
 |---|---|
-| `30_stg_liquidacion.sql` | `stg.liquidacion`: 2025+, 2024 courier pivot, 2024 picker, Jan–Feb 2024 totals, and platform JSON → one shape. |
-| `31_stg_turno.sql` | `stg.turno`: every Allocator export variant + `raw.json_turnos_allocator`. |
-| `32_stg_pedido.sql` | `stg.pedido`: Wuala export + Explat report + `raw.json_pedidos_wuala`. |
+| `30_stg_liquidacion.sql` | `stg.liquidacion`: 2025+, 2024 courier pivot, 2024 picker and Jan–Feb 2024 totals → one shape. |
+| `31_stg_turno.sql` | `stg.turno`: every Allocator export variant. |
+| `32_stg_pedido.sql` | `stg.pedido`: Wuala export + Explat report. |
 | `33_stg_pdv.sql` | `stg.pdv`: consolidated store catalog. |
 | `34_stg_facturacion.sql` | `stg.facturacion`: all `fac_*` formats with rules R1–R10 and a `motivo` per excluded row. |
 
@@ -189,11 +189,11 @@ flowchart LR
 
 ## SQL 90 · Mart views
 
-Recreates the `mart` views and grants read access to `analista` and `datos_personales`. See [01-overview › Consumption](01-overview.md#consumption).
+Recreates the `mart` views and grants read access to `analista` and `datos_personales`. See [overview › Consumption](overview.md#consumption).
 
 ## Quality rules
 
-`gobierno.ejecutar_reglas(corrida)` runs the 20 catalog rules, stores results in `gobierno.resultado_calidad` and opens incidents for failures. See [08-governance](08-governance.md) and [08b catalog](08b-governance-catalog.md).
+`gobierno.ejecutar_reglas(corrida)` runs the 20 catalog rules, stores results in `gobierno.resultado_calidad` and opens incidents for failures. See [governance](../../../docs/governance.md) and [catalog](../../../docs/governance-catalog.md).
 
 ## Incremental runs and cost
 

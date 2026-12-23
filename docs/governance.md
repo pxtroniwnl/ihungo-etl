@@ -1,6 +1,6 @@
-# 8. Data governance
+# Data governance
 
-Governance is **generated and maintained by the pipeline**, not a separate document. Owners, dictionary, quality rules, grants and lineage live in tables of the `gobierno` schema and are refreshed every run. The generated tables (domains, glossary, rules, roles, access matrix) are listed in [8b · Governance catalog](08b-governance-catalog.md).
+Governance is **generated and maintained by the pipeline**, not a separate document. Owners, dictionary, quality rules, grants and lineage live in tables of the `gobierno` schema and are refreshed every run. The generated tables (domains, glossary, rules, roles, access matrix) are listed in [Governance catalog](governance-catalog.md).
 
 ```mermaid
 flowchart TB
@@ -8,7 +8,7 @@ flowchart TB
     ESQ["model/esquema.py<br/>tables, columns, classification"]
     DES["model/descripciones.py<br/>long descriptions"]
     GEN["governance/generar.py<br/>domains, glossary, rules, roles"]
-    CON["contracts/*.json<br/>source contracts"]
+    CON["pipelines/production/contracts/*.json<br/>source contracts (drafts)"]
   end
   subgraph DB["PostgreSQL: gobierno schema"]
     CAT["catalogo_tabla / catalogo_columna<br/>→ vw_diccionario"]
@@ -71,14 +71,14 @@ VALUES ('ana', 'analista', current_date, 'Billing lead', current_date + 180);
 
 ## 3. Dictionary and glossary
 
-- **Technical dictionary:** `gobierno.vw_diccionario` (table, column, type, key, classification, description, rule, domain, owner). Markdown version: [07-data-dictionary](07-data-dictionary.md).
+- **Technical dictionary:** `gobierno.vw_diccionario` (table, column, type, key, classification, description, rule, domain, owner). Markdown version: [data-dictionary](data-dictionary.md).
 - **Business glossary:** `gobierno.glosario` holds the official definition and formula of each KPI (delivered order, orders per hour, operating margin…), so two teams never compute the same thing two ways.
 
 ## 4. Data quality
 
 Two levels:
 
-1. **Row level (quarantine):** each row that fails the minimum is set aside with its reason without stopping the load. See [04-pipeline-dag › SQL 40](04-pipeline-dag.md#sql-40--quarantine).
+1. **Row level (quarantine):** each row that fails the minimum is set aside with its reason without stopping the load. See [pipeline-dag › SQL 40](../pipelines/historical/docs/pipeline-dag.md#sql-40--quarantine).
 2. **Table level (rules):** 20 rules across 8 quality dimensions, each with severity and threshold.
 
 | Dimension | Question | Rule prefix |
@@ -147,7 +147,7 @@ UPDATE gobierno.incidente SET estado = 'RESUELTO', cerrado_en = now(), resolucio
 
 ## 7. Data contracts
 
-Each JSON source has a contract `contracts/<name>.v<major>.json`: a JSON Schema plus an `x-contrato` block with owner, frequency, natural key, destination, precedence (`prioridad`, `manda_sobre`), personal fields and rejection rule. A non-compliant batch is rejected whole. See [10-adding-a-source](10-adding-a-source.md) and [contracts/README](../contracts/README.md).
+Contracts belong to the production pipeline and today they are **drafts** (`BORRADOR` in `gobierno.contrato`): `pipelines/production/contracts/<name>.v<major>.json`, a JSON Schema plus an `x-contrato` block with owner, frequency, natural key, destination, precedence (`prioridad`, `manda_sobre`), personal fields and rejection rule. A non-compliant batch is rejected whole. See [contracts/README](../pipelines/production/contracts/README.md).
 
 ## 8. Source monitoring
 
@@ -160,5 +160,5 @@ Each JSON source has a contract `contracts/<name>.v<major>.json`: a JSON Schema 
 ## 9. Change lifecycle
 
 1. **Model change** (new column/table): edit `model/esquema.py` and `descripciones.py`, run the three generators, commit. Dictionary, grants and docs update themselves.
-2. **Business-rule change** (precedence, tolerance, exclusions): edit `config/config.yaml` and record it in [11-decisions-and-backlog](11-decisions-and-backlog.md).
+2. **Business-rule change** (precedence, tolerance, exclusions): edit `pipelines/historical/config/config.yaml` and record it in [decisions-and-backlog](../pipelines/historical/docs/decisions-and-backlog.md).
 3. **Source change:** version the contract (minor = new optional field; major = removed/changed field, owner notified).

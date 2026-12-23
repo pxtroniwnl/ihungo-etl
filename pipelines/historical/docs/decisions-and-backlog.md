@@ -1,4 +1,4 @@
-# 11. Decisions, backlog and known risks
+# Decisions, backlog and known risks
 
 ## Decisions taken
 
@@ -16,7 +16,9 @@
 | 2026-12 | Restaurant billing (Salvator's, Hot Punto) is ingested; weekly invoices covered by the fortnightly consolidated invoice are excluded (`CUBIERTO POR CONSOLIDADO`). | Commit `a621164` removed the restaurant exclusion. |
 | 2026-12-18 | Store-provider matrix valid **from load date**; earlier facts show "SIN ASIGNAR". | The matrix has no dates. |
 | 2026-12-22 | Repository reorganized into an English folder layout; code identifiers and DB objects keep Spanish names. | Readability for new contributors without breaking existing databases or BI reports. |
-| 2026-12-22 | Phase 1 (historical consolidation ETL + database creation) is closed. Next phase: production system with continuous ingestion from APIs, JSON, manual uploads and other channels. | The database now holds the consolidated history; the value is in keeping it fed. See [12-roadmap-to-production](12-roadmap-to-production.md). |
+| 2026-12-22 | Phase 1 (historical consolidation ETL + database creation) is closed. Next phase: production system with continuous ingestion from APIs, JSON, manual uploads and other channels. | The database now holds the consolidated history; the value is in keeping it fed. See [roadmap-to-production](../../production/roadmap.md). |
+| 2026-12-23 | Repository split in three: the database (root), the historical pipeline (closed) and the production pipeline (planned). `recibir-json` and the `raw.json_*` staging branches removed; contracts will be written once WUALA and ALLOCATOR confirm what they can deliver. | Two pipelines with different tools and life cycles must not mix. |
+| 2026-12-23 | The historical pipeline refuses to transform or recreate a database that holds batches from another pipeline. | It rebuilds `dw.fact_*` from Excel only and would delete production data. |
 
 ## Pending business decisions
 
@@ -132,8 +134,6 @@ Found during the 2026-12-22 code review. Not fixed yet.
 |---|---|---|---|---|
 | 1 | **A failed or interrupted extraction is never retried incrementally.** Batches and `archivo_visto` are committed before extraction; a `RECHAZADO` or stuck `PENDIENTE` file still matches size/mtime next time. `--limite` has the same effect on the files it leaves out. | `src/ihungo_etl/inventario.py` (`registrar`), `cli.cmd_correr` | Silent data gaps | Retry batches in `PENDIENTE`/`RECHAZADO` on every run, or write `archivo_visto` only after a successful extraction. |
 | 2 | Databases created before `pdv_proveedor` existed fail at step 70, because the table is only created by step 90. | `sql/30_warehouse/70_hechos.sql` | First run on an old DB fails | Create the table in `01_dw.sql` (already done for new DBs) and add `CREATE TABLE IF NOT EXISTS` before 70, or rebuild with `--forzar`. |
-| 3 | The settlement platform (separate repo) has no exporter for the `liquidacion_plataforma` / `turnos_allocator` contracts yet. | contracts ↔ platform | Contracts are unused | Build the exporter that writes contract JSON to the inbox. |
-| 4 | Contracts that need a person key require the HMAC salt in the producer. | `contracts/*.json` (`cedula_hash`) | Secret sharing | Prefer source IDs + `map_codigo_fuente`, or a dedicated hashing service. |
 | 5 | Duplicated logic: maintenance scripts copy `inventario.registrar`; raw DDL repeated in staging SQL, `extractor.asegurar_tabla` and `90_mart.sql`; `governance/estructura.sql` duplicates `sql/00_setup/02_gobierno.sql`; `probar_*.py` slice SQL files by comment text. | `scripts/maintenance/`, `sql/` | Drift when one copy changes | Consolidate into the package and one DDL source. |
 | 6 | `instalar.ps1` installs with venv + pip while `uv.lock` exists. | `scripts/ops/instalar.ps1` | Two dependency paths | Pick one (uv) and document it. |
 | 7 | Every run reprocesses all raw history. | SQL 30–90 | Run time grows with history | Transform only affected batches when it becomes a problem. |

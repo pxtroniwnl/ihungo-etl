@@ -1,10 +1,10 @@
-# 1. Overview: business context, sources and lineage
+# Overview: business context, sources and lineage
 
 ## The business in one paragraph
 
 **ihungo** supplies last-mile delivery staff to retail clients in Colombia, mainly the supermarket chain **Olímpica**, plus Cruz Verde, Éticos, Salvator's, Hot Punto, IQVIA and CMX. Couriers (*domiciliarios*, by motorbike or car) and pickers (*alistadores*) work shifts inside client stores. ihungo **bills** each client (*facturación*) and **pays** each worker (*liquidación*). Orders come from the **Wuala** delivery app, and shifts come from the **Allocator** scheduling system. For years all of this lived in Excel workbooks on a shared Google Drive. This pipeline turns them into one governed analytical database, so margin, productivity and reconciliation can be measured instead of hand-assembled.
 
-> **Phase 1 scope.** Everything described here is the historical consolidation ETL: it created the database and loaded the 2024–2026 history. Feeding the database continuously from APIs, JSON, manual uploads and other channels in a production system is the next phase ([12-roadmap-to-production](12-roadmap-to-production.md)).
+> **Phase 1 scope.** Everything described here is the historical consolidation ETL: it created the database and loaded the 2024–2026 history. Feeding the database continuously from APIs, JSON, manual uploads and other channels in a production system is the next phase ([roadmap-to-production](../../production/roadmap.md)).
 
 ## Glossary (Spanish → English)
 
@@ -26,16 +26,15 @@ Code identifiers, CLI commands and database objects keep their Spanish names. Th
 | tarifa | rate | `dim_tarifa` |
 | quincena, Q1 / Q2 | billing fortnight (Olímpica: Q1 = 26th→10th, Q2 = 11th→25th) | `dim_fecha.quincena_corte` |
 | programa | business line (ESTACIONES, FLASH, PEDIDOS_DEMANDA…) | `dim_programa` |
-| lote | batch: one loaded file or JSON delivery | `dw.meta_lote`, `lote_id` |
+| lote | batch: one loaded file | `dw.meta_lote`, `lote_id` |
 | corrida | pipeline run | `control.corrida` |
 | familia | one recognized sheet format (path + sheet + header rules) | `config/familias.yaml` |
 | raíz | root folder that is scanned | `config.yaml → raices` |
-| contrato | data contract (JSON Schema) | `contracts/` |
 | cuarentena | quarantine (rejected rows with reason) | `cuarentena.fila` |
 | gobierno | governance | `gobierno` schema |
 | conciliación | reconciliation (file total vs loaded total) | `control.conciliacion` |
 | precedencia, prioridad | which version wins when a record appears in several files | `control.lote_prioridad` |
-| iniciar-base / correr / estado / recibir-json | init database / run / status / receive JSON | CLI |
+| iniciar-base / correr / estado | init database / run / status | CLI |
 | simular, completo, forzar, transformar | dry-run, full reload, force (drop & recreate), transform now | CLI flags |
 | estado_carga: PENDIENTE, EXTRAIDO, OMITIDO, RECHAZADO, REEMPLAZADO, OK | batch status: pending, extracted, skipped (no known sheet), rejected, replaced by a newer version, loaded | `meta_lote.estado_carga` |
 | severidad: BLOQUEO / CUARENTENA / ALERTA | blocking / quarantine / warning | quality rules |
@@ -48,13 +47,11 @@ flowchart LR
     L1["02 - Liquidaciones<br/>fortnightly payroll workbooks"]
     F1["03 - Facturación<br/>Facturador 2.0, on-demand orders,<br/>validators, Explat/Allocator reports"]
     H1["HISTORICO FACTURACION<br/>billing per client 2024-2026"]
-    JS["JSON batches<br/>(by contract)"]
     PM["TIENDAS POR PROVEEDOR.xlsx<br/>store-provider matrix"]
   end
   subgraph IN["INGEST (Python)"]
     INV["Inventory<br/>family + priority + SHA-256"]
     EXT["Extraction<br/>sheet + header + rows"]
-    VAL["Contract validation<br/>JSON Schema"]
   end
   subgraph RAW["raw"]
     R1["liq_quincenal*"]
@@ -62,7 +59,6 @@ flowchart LR
     R3["pedidos_wuala · pedidos_explat"]
     R4["parametros"]
     R5["fac_*"]
-    R6["json_*"]
   end
   subgraph STG["stg"]
     S1["liquidacion"]
@@ -83,13 +79,11 @@ flowchart LR
     G["gobierno.vw_*"]
   end
   L1 & F1 & H1 --> INV --> EXT --> R1 & R2 & R3 & R4 & R5
-  JS --> VAL --> R6
   R1 --> S1
   R2 --> S2
   R3 --> S3
   R4 --> S4
   R5 --> S5
-  R6 --> S1 & S2 & S3
   S1 --> FL
   S2 --> FT
   S3 --> FP
@@ -109,7 +103,6 @@ Roots are configured in `config/config.yaml` (`raices`).
 | `liquidaciones` | `G:\Unidades compartidas\REPORTE FACTURACION WUALA\02 - Liquidaciones` | Worker payroll by year and type (fortnightly, weekly Eje/Occidente, weekly Rest+360). |
 | `facturacion` | `G:\...\03 - Facturación` | Facturador 2.0 workbooks (rates + orders + Allocator), on-demand orders, validators, Explat/Allocator reports, support vehicles. |
 | `historico` | `G:\...\HISTORICO FACTURACION` | Billing per client (`1 - OLIMPICA`, `3 - ÉTICOS`, `4 - SALVATORS`, `9 - HOT PUNTO MULTIPLE`…), 2024–2026. |
-| `entrada_json` | `C:\ihungo-etl\entrada` | JSON batches from newer systems (not on Drive). |
 
 Extensions read: `.xlsx`, `.xlsm`, `.xls`. Never read (`excluir_global`): active-user lists, `~$` temp files, "prueba", "copia", "(formulas)", "antiguo".
 
@@ -134,7 +127,6 @@ Several families can feed the same raw table (format variants across years):
 | `raw.pedidos_wuala` / `raw.pedidos_explat` | `pedidos_wuala`, `pedidos_explat` | `fact_pedido` |
 | `raw.parametros` | `parametros` | `dim_pdv` |
 | `raw.fac_*` (10 tables) | 27 `fac_*` families (Olímpica totals and per-business detail, store summaries, on-demand, fixed staff, motos, Easy Track, concepts, vehicles, free-form invoices) | `fact_facturacion` |
-| `raw.json_<contract>` | `pedidos_wuala`, `turnos_allocator`, `liquidacion_plataforma` contracts | `fact_pedido`, `fact_turno`, `fact_liquidacion` |
 
 One file can feed several families. A Facturador 2.0 gives its `Sheet1` to `pedidos_wuala`, its `Allocator` sheet to `allocator` and its `Parametros` sheet to `parametros`. A file with no recognized sheet ends `OMITIDO`.
 
@@ -181,7 +173,6 @@ Transformations live in `sql/10_staging/` and `sql/30_warehouse/70_hechos.sql`. 
 
 - **Wuala export** (`raw.pedidos_wuala`): `codigo_pedido` (natural key), store and client, courier and picker IDs, client/Wuala creation, picking, tracking and finish timestamps, promise time (*assumption pending confirmation*), channel, order type, payment method, km, items, weight, cancelled/transferred/high-demand flags, monetary values (Confidential). `fuente` = DEMANDA if the row has on-demand columns, else APP_WUALA.
 - **Explat / App.Wuala report** (`raw.pedidos_explat`): `codigo` → `codigo_pedido`, `punto_de_despacho` → store, `vehiculo`/`cargo` → service. Rows with order type `DISPONIBILIDAD` are shifts, not orders, and are dropped.
-- **JSON by contract** (`raw.json_pedidos_wuala`): contract fields with ISO 8601 dates. External codes are translated through `dw.map_codigo_fuente`. `fuente` = API.
 
 ### Billing → `dw.fact_facturacion`
 
@@ -198,7 +189,7 @@ Transformations live in `sql/10_staging/` and `sql/30_warehouse/70_hechos.sql`. 
 - **R9** "FACTURAS <mes> Q" is a control sheet;
 - **R10** only periods from 2024 on, and none in the future.
 
-Every row that is not loaded carries a `motivo` (reason); nothing is deleted. Details: [11-decisions-and-backlog](11-decisions-and-backlog.md#billing-20242026).
+Every row that is not loaded carries a `motivo` (reason); nothing is deleted. Details: [decisions-and-backlog](decisions-and-backlog.md#billing-20242026).
 
 ### Dimensions
 

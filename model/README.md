@@ -15,4 +15,4 @@ uv run python governance/generar.py   # catalog + grants also read esquema.py
 uv run python docs/generar_docs.py    # ER diagram + dictionary docs
 ```
 
-Descriptions are Spanish because they are loaded verbatim into the database catalog (`gobierno.catalogo_columna`). Rendered docs: [05-data-model](../docs/05-data-model.md), [07-data-dictionary](../docs/07-data-dictionary.md).
+Descriptions are Spanish because they are loaded verbatim into the database catalog (`gobierno.catalogo_columna`). Rendered docs: [data-model](../docs/data-model.md), [data-dictionary](../docs/data-dictionary.md).
