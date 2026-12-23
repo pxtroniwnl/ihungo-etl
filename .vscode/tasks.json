@@ -7,44 +7,38 @@
     {
       "label": "1. Instalar (una sola vez)",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\instalar.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File pipelines\\historical\\scripts\\ops\\instalar.ps1",
       "problemMatcher": []
     },
     {
       "label": "2. Simular: ver qué archivos leería",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\ihungo-etl.exe correr --simular",
+      "command": "pipelines\\historical\\.venv\\Scripts\\ihungo-etl.exe correr --simular",
       "problemMatcher": []
     },
     {
       "label": "3. Prueba con 5 archivos",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\ihungo-etl.exe correr --limite 5",
+      "command": "pipelines\\historical\\.venv\\Scripts\\ihungo-etl.exe correr --limite 5",
       "problemMatcher": []
     },
     {
       "label": "4. Correr ETL (incremental)",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\correr.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File pipelines\\historical\\scripts\\ops\\correr.ps1",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
       "label": "5. Correr ETL completo (relee todo)",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\correr.ps1 --completo",
+      "command": "powershell -ExecutionPolicy Bypass -File pipelines\\historical\\scripts\\ops\\correr.ps1 --completo",
       "problemMatcher": []
     },
     {
       "label": "Estado de la base",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\ihungo-etl.exe estado",
-      "problemMatcher": []
-    },
-    {
-      "label": "Recibir lote JSON",
-      "type": "shell",
-      "command": ".\\.venv\\Scripts\\ihungo-etl.exe recibir-json \"${input:archivoJson}\" --contrato ${input:contrato} --transformar",
+      "command": "pipelines\\historical\\.venv\\Scripts\\ihungo-etl.exe estado",
       "problemMatcher": []
     },
     {
@@ -62,37 +56,33 @@
     {
       "label": "Respaldar la base",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\respaldar.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\respaldar.ps1",
       "problemMatcher": []
     },
     {
       "label": "Programar corrida diaria 6:30 a. m.",
       "type": "shell",
-      "command": "powershell -ExecutionPolicy Bypass -File scripts\\ops\\programar_tarea.ps1",
+      "command": "powershell -ExecutionPolicy Bypass -File pipelines\\historical\\scripts\\ops\\programar_tarea.ps1",
       "problemMatcher": []
     },
     {
       "label": "Pruebas automáticas",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\pytest.exe -q",
+      "command": "pipelines\\historical\\.venv\\Scripts\\pytest.exe -q -c pipelines\\historical\\pyproject.toml pipelines\\historical\\tests",
       "group": "test",
       "problemMatcher": []
     },
     {
       "label": "Regenerar modelo, gobernanza y documentación",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\python.exe model\\generar.py; .\\.venv\\Scripts\\python.exe governance\\generar.py; .\\.venv\\Scripts\\python.exe docs\\generar_docs.py",
+      "command": "pipelines\\historical\\.venv\\Scripts\\python.exe model\\generar.py; pipelines\\historical\\.venv\\Scripts\\python.exe governance\\generar.py; pipelines\\historical\\.venv\\Scripts\\python.exe docs\\generar_docs.py",
       "problemMatcher": []
     },
     {
       "label": "RECREAR la base desde cero (borra la base, no los Excel)",
       "type": "shell",
-      "command": ".\\.venv\\Scripts\\ihungo-etl.exe iniciar-base --forzar",
+      "command": "pipelines\\historical\\.venv\\Scripts\\ihungo-etl.exe iniciar-base --forzar",
       "problemMatcher": []
     }
-  ],
-  "inputs": [
-    { "id": "archivoJson", "type": "promptString", "description": "Ruta del lote JSON", "default": "C:\\ihungo-etl\\entrada\\lote.json" },
-    { "id": "contrato", "type": "pickString", "description": "Contrato", "options": ["pedidos_wuala"], "default": "pedidos_wuala" }
   ]
 }
