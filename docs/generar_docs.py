@@ -1,8 +1,8 @@
 """Generate the documentation that comes from code, so it never drifts:
 
-  docs/05-data-model.md          entity-relationship diagram (Mermaid) and table summary
-  docs/07-data-dictionary.md     every dw column: type, key, classification, description, rule
-  docs/08b-governance-catalog.md domains, owners, glossary, quality rules, roles and access matrix
+  docs/data-model.md          entity-relationship diagram (Mermaid) and table summary
+  docs/data-dictionary.md     every dw column: type, key, classification, description, rule
+  docs/governance-catalog.md domains, owners, glossary, quality rules, roles and access matrix
 
 Single source of truth: model/esquema.py, model/descripciones.py and governance/generar.py.
 Table and column descriptions stay in Spanish: they are the same text loaded into the gobierno catalog.
@@ -39,17 +39,17 @@ def tipo_mermaid(tipo):
 
 # ------------------------------------------------------------------ 05 data model
 def modelo():
-    o = [AVISO, "# 5. Data model (star schema v2.2)", "",
+    o = [AVISO, "# Data model (star schema v2.2)", "",
          "The model follows Kimball: **facts** (what happened, with measures) surrounded by **dimensions** "
          "(who, where, when, what). Every table lives in the `dw` schema. Each fact also stores its lineage "
          "(`lote_id`, `sistema_origen`, `id_origen`, `hoja_origen`, `fila_origen`, `cargado_en`, `actualizado_en`).", "",
          "An interactive version, with a hand-laid diagram and a browsable dictionary, is in "
          "[`html/modelo_estrella.html`](html/modelo_estrella.html) (download it and open it in a browser).", "",
          "> Table and column names are in Spanish because they are the real PostgreSQL names. "
-         "See the glossary in [01-overview](01-overview.md#glossary-spanish--english).", "",
+         "See the glossary in [overview](../pipelines/historical/docs/overview.md#glossary-spanish--english).", "",
          "## Entity-relationship diagram", "",
          "Only keys are shown so the diagram stays readable. "
-         "Every column is in the [data dictionary](07-data-dictionary.md).", "", "```mermaid", "erDiagram"]
+         "Every column is in the [data dictionary](data-dictionary.md).", "", "```mermaid", "erDiagram"]
     for t in ORDEN:
         cols = T[t]["cols"]
         sel = [c for c in cols if c[2] and not c[2].startswith("FK>meta_lote")][:14]
@@ -68,7 +68,7 @@ def modelo():
           "| Table | Type | One row is (grain) | Purpose | Owner |", "|---|---|---|---|---|"]
     for t in ORDEN:
         v = T[t]
-        o.append(f"| [`dw.{t}`](07-data-dictionary.md#dw{t}) | {TIPO.get(v['tipo'], v['tipo'])} | {md(v['grano'])} | {md(v['eli5'])} | {md(v['dueno'])} |")
+        o.append(f"| [`dw.{t}`](data-dictionary.md#dw{t}) | {TIPO.get(v['tipo'], v['tipo'])} | {md(v['grano'])} | {md(v['eli5'])} | {md(v['dueno'])} |")
     o += ["", "## Model rules", "",
           "- **Unknown member (-1).** Every dimension has a `-1` row. A fact that cannot resolve its store, client or "
           "worker points to `-1` instead of being lost; rules INT-01 and INT-02 count how many did.",
@@ -89,7 +89,7 @@ def modelo():
 
 # ------------------------------------------------------------------ 07 data dictionary
 def diccionario():
-    o = [AVISO, "# 7. Data dictionary", "",
+    o = [AVISO, "# Data dictionary", "",
          f"{len(T)} tables and {sum(len(v['cols']) for v in T.values())} columns in the `dw` schema. "
          "The same information lives in the database: `SELECT * FROM gobierno.vw_diccionario;`", "",
          "Descriptions are in Spanish: they are the exact text stored in the database catalog (`model/descripciones.py`).", "",
@@ -114,7 +114,7 @@ def diccionario():
 
 # ------------------------------------------------------------------ 08b governance catalog
 def catalogo_gobierno():
-    o = [AVISO, "# 8b. Governance catalog (generated)", "",
+    o = [AVISO, "# Governance catalog (generated)", "",
          "Everything on this page is loaded into the `gobierno` schema when the database is created "
          "(`sql/00_setup/04_catalogo.sql` and `sql/00_setup/05_permisos.sql`). To change it, edit "
          "`governance/generar.py` and regenerate. The catalog text itself is in Spanish.", "",
@@ -152,7 +152,7 @@ def catalogo_gobierno():
 
 
 if __name__ == "__main__":
-    (DOCS / "05-data-model.md").write_text(modelo(), encoding="utf-8")
-    (DOCS / "07-data-dictionary.md").write_text(diccionario(), encoding="utf-8")
-    (DOCS / "08b-governance-catalog.md").write_text(catalogo_gobierno(), encoding="utf-8")
-    print("ok: 05-data-model.md, 07-data-dictionary.md, 08b-governance-catalog.md")
+    (DOCS / "data-model.md").write_text(modelo(), encoding="utf-8")
+    (DOCS / "data-dictionary.md").write_text(diccionario(), encoding="utf-8")
+    (DOCS / "governance-catalog.md").write_text(catalogo_gobierno(), encoding="utf-8")
+    print("ok: data-model.md, data-dictionary.md, governance-catalog.md")

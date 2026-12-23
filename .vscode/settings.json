@@ -1,10 +1,10 @@
 {
-  "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+  "python.defaultInterpreterPath": "${workspaceFolder}\\pipelines\\historical\\.venv\\Scripts\\python.exe",
   "python.envFile": "${workspaceFolder}/.env",
   "python.terminal.activateEnvironment": true,
   "python.testing.pytestEnabled": true,
   "python.testing.unittestEnabled": false,
-  "python.testing.pytestArgs": ["tests"],
+  "python.testing.pytestArgs": ["pipelines/historical/tests"],
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "files.encoding": "utf8",
   "files.eol": "\n",

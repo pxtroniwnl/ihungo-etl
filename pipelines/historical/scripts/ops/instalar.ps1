@@ -1,8 +1,9 @@
 # Instalación en Windows (una sola vez). Ejecutar desde la carpeta del repo:
-#   powershell -ExecutionPolicy Bypass -File scripts\ops\instalar.ps1
+#   powershell -ExecutionPolicy Bypass -File pipelines\historical\scripts\ops\instalar.ps1
 # Requisitos: Docker Desktop abierto, Python 3.11+ y Google Drive para escritorio con la unidad G:.
 $ErrorActionPreference = "Stop"
-Set-Location (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)  # scripts/ops -> repo root
+$pipeline = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent  # scripts/ops -> pipelines/historical
+Set-Location (Split-Path (Split-Path $pipeline -Parent) -Parent)       # repo root: .env and docker-compose.yml
 
 function Aleatorio([int]$n) { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count $n | ForEach-Object { [char]$_ }) }
 
@@ -36,6 +37,7 @@ for ($i = 0; $i -lt 30; $i++) {
 if ($estado -ne "healthy") { throw "PostgreSQL no arrancó. Revisa: docker logs ihungo-postgres" }
 
 Write-Host "4/5 Entorno de Python..."
+Set-Location $pipeline
 if (-not (Test-Path .venv)) { & $py -m venv .venv }
 .\.venv\Scripts\python -m pip install --upgrade pip | Out-Null
 .\.venv\Scripts\pip install -e ".[dev]"
@@ -44,6 +46,6 @@ Write-Host "5/5 Creando la base (esquemas, modelo, gobierno, permisos, calendari
 .\.venv\Scripts\ihungo-etl iniciar-base
 
 Write-Host ""
-Write-Host "Listo. Siguiente paso:"
+Write-Host "Listo. Siguiente paso (desde pipelines\historical):"
 Write-Host "   .\.venv\Scripts\ihungo-etl correr --simular   (ver qué archivos leería)"
 Write-Host "   powershell -File scripts\ops\correr.ps1           (carga real)"

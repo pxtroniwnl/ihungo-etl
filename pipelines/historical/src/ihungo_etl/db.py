@@ -5,9 +5,14 @@ from pathlib import Path
 
 import psycopg
 
-from .config import RAIZ_REPO
+from .config import RAIZ_PIPELINE, RAIZ_REPO
 
-DIR_SQL = RAIZ_REPO / "sql"
+# Database definition (00_setup, 40_marts) at the repo root; this pipeline's own steps (10-30) next to it
+DIRS_SQL = (RAIZ_REPO / "sql", RAIZ_PIPELINE / "sql")
+
+
+def _todos_sql():
+    return (p for d in DIRS_SQL for p in d.rglob("*.sql"))
 
 
 def conectar(url: str | None = None) -> psycopg.Connection:
@@ -26,13 +31,13 @@ def conectar(url: str | None = None) -> psycopg.Connection:
 
 
 def archivos_sql(prefijos: tuple[str, ...]) -> list[Path]:
-    # SQL lives in layer subfolders (sql/00_setup, sql/10_staging, ...); the numeric prefix sets the order
-    return sorted((p for p in DIR_SQL.rglob("*.sql") if p.name[:2] in prefijos), key=lambda p: p.name)
+    # The numeric prefix sets the order, whatever folder the file lives in
+    return sorted((p for p in _todos_sql() if p.name[:2] in prefijos), key=lambda p: p.name)
 
 
 def ruta_sql(nombre: str) -> Path:
-    """Path of a SQL step by file name, whatever layer subfolder it lives in."""
-    return next(DIR_SQL.rglob(nombre))
+    """Path of a SQL step by file name, whatever folder it lives in."""
+    return next(p for p in _todos_sql() if p.name == nombre)
 
 
 def ejecutar_archivo(con, ruta: Path, params: dict | None = None):

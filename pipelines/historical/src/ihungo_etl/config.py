@@ -8,7 +8,8 @@ import yaml
 
 from .normalizar import texto
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]  # src/ihungo_etl/config.py -> repo root
+RAIZ_PIPELINE = Path(__file__).resolve().parents[2]  # pipelines/historical: config/, sql/, logs/
+RAIZ_REPO = RAIZ_PIPELINE.parents[1]                  # repo root: .env and the database (sql/, model/, governance/)
 
 
 def cargar_env(ruta: Path | None = None):
@@ -71,7 +72,7 @@ class Config:
 
 
 def cargar(dir_config: Path | None = None, raices_override: dict | None = None) -> Config:
-    d = dir_config or RAIZ_REPO / "config"
+    d = dir_config or RAIZ_PIPELINE / "config"
     g = yaml.safe_load((d / "config.yaml").read_text(encoding="utf-8"))
     f = yaml.safe_load((d / "familias.yaml").read_text(encoding="utf-8"))
     cfg = Config(
