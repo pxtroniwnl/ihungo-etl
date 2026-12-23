@@ -28,8 +28,7 @@ END;
 
 DELETE FROM cuarentena.fila WHERE tabla_raw IN ('raw.liq_quincenal', 'raw.liq_quincenal_2024_domi', 'raw.liq_quincenal_2024_alis',
                                                 'raw.liq_quincenal_2024_total',
-                                                'raw.allocator', 'raw.pedidos_wuala', 'raw.pedidos_explat', 'raw.json_pedidos_wuala',
-                                                'raw.json_turnos_allocator', 'raw.json_liquidacion_plataforma');
+                                                'raw.allocator', 'raw.pedidos_wuala', 'raw.pedidos_explat');
 INSERT INTO cuarentena.fila (corrida_id, lote_id, tabla_raw, hoja, fila, regla, motivo)
 SELECT {{corrida_id}}, lote_id, tabla_raw, hoja, fila, split_part(motivo, '|', 1), split_part(motivo, '|', 2)
 FROM (SELECT lote_id, tabla_raw, hoja, fila, motivo FROM stg.liquidacion WHERE motivo IS NOT NULL

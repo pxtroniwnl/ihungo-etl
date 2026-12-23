@@ -6,8 +6,6 @@ raices:
   liquidaciones: 'G:\Unidades compartidas\REPORTE FACTURACION WUALA\02 - Liquidaciones'
   historico: 'G:\Unidades compartidas\REPORTE FACTURACION WUALA\HISTORICO FACTURACION'
   facturacion: 'G:\Unidades compartidas\REPORTE FACTURACION WUALA\03 - Facturación'
-  # Carpeta local donde caen los JSON de fuentes nuevas (uno por lote)
-  entrada_json: 'C:\ihungo-etl\entrada'
 
 extensiones: [".xlsx", ".xlsm", ".xls"]   # .xls: facturas Olímpica 2025 (calamine los lee)
 

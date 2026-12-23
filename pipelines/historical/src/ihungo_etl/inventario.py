@@ -39,7 +39,7 @@ def recorrer(cfg):
     """Devuelve (archivos_candidatos, excluidos) sin leer el contenido."""
     candidatos, excluidos = [], []
     for raiz, base in cfg.raices.items():
-        if raiz == "entrada_json" or not base:
+        if not base:
             continue
         base = Path(base)
         if not base.exists():

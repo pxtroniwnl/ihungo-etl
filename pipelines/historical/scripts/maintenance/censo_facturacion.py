@@ -14,8 +14,8 @@ import sys
 import time
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ_REPO / "src"))
+RAIZ_PIPELINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_PIPELINE / "src"))
 from ihungo_etl import config  # noqa: E402
 from ihungo_etl.normalizar import nombres_unicos, texto  # noqa: E402
 from python_calamine import CalamineWorkbook  # noqa: E402
@@ -49,7 +49,7 @@ def celda(v):
 
 
 def main():
-    salida = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ_REPO / "logs" / "censo_facturacion.json"
+    salida = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ_PIPELINE / "logs" / "censo_facturacion.json"
     cfg = config.cargar()
     base = Path(cfg.raices["historico"])
     archivos = []

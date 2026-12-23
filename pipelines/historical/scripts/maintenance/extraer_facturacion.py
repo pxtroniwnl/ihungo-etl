@@ -16,8 +16,8 @@ import json
 import sys
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ_REPO / "src"))
+RAIZ_PIPELINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_PIPELINE / "src"))
 from ihungo_etl import cli, config, db, extractor, inventario, lector_excel  # noqa: E402
 
 ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001

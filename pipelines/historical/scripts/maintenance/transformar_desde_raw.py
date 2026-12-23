@@ -11,6 +11,7 @@ try:
     config.cargar_env()
     cfg = config.cargar()
     con = db.conectar()
+    db.exigir_solo_historico(con)
     corrida_id = con.execute("""INSERT INTO control.corrida (modo, version_etl, version_modelo)
                                 VALUES ('DESDE_RAW', %s, %s) RETURNING corrida_id""",
                              (cfg.version_etl, cfg.version_modelo)).fetchone()[0]

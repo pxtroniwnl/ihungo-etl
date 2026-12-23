@@ -1,9 +1,4 @@
 -- Paso 3: turnos del Allocator (todas las variantes de la exportación)
--- La tabla JSON del Allocator solo existe cuando ha publicado; se crea vacía para que el paso corra igual
-CREATE TABLE IF NOT EXISTS raw.json_turnos_allocator (
-  lote_id integer NOT NULL REFERENCES dw.meta_lote(lote_id) ON DELETE CASCADE,
-  hoja varchar(120) NOT NULL, fila integer NOT NULL, datos jsonb NOT NULL,
-  PRIMARY KEY (lote_id, hoja, fila));
 DROP TABLE IF EXISTS stg.turno;
 CREATE TABLE stg.turno AS
 SELECT r.lote_id, r.hoja, r.fila, 'raw.allocator'::text AS tabla_raw,
@@ -29,23 +24,6 @@ SELECT r.lote_id, r.hoja, r.fila, 'raw.allocator'::text AS tabla_raw,
        coalesce(p.prioridad, 0) + CASE WHEN d ? 'valor_final_total_horas' THEN 5 ELSE 0 END AS prioridad,
        l.recibido_en, l.sistema_origen
 FROM raw.allocator r
-CROSS JOIN LATERAL (SELECT r.datos AS d) x
-JOIN dw.meta_lote l ON l.lote_id = r.lote_id AND l.estado_carga NOT IN ('REEMPLAZADO', 'RECHAZADO')
-LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id
-UNION ALL
--- Turnos limpios y valorados por la plataforma de liquidación (contracts/turnos_allocator.v1.json).
--- Traen cedula_hash, nunca la cédula; las horas ya vienen calculadas (tolerancia de llegada tarde incluida).
-SELECT r.lote_id, r.hoja, r.fila, 'raw.json_turnos_allocator',
-       (d->>'id_disponibilidad')::bigint, NULL, d->>'cedula_hash', NULL,
-       util.cliente(d->>'comercio', NULL, d->>'punto_venta'), util.clave_pdv(util.cliente(d->>'comercio', NULL, d->>'punto_venta'), d->>'punto_venta'),
-       util.limpio(d->>'punto_venta'), util.limpio(d->>'ciudad'), NULL, NULL,
-       d->>'servicio', util.programa(NULL, d->>'punto_venta'),
-       left(util.limpio(d->>'tipo_disponibilidad'), 15), left(util.limpio(d->>'estado'), 30),
-       (d->>'inicio_programado')::timestamptz AT TIME ZONE 'America/Bogota', (d->>'fin_programado')::timestamptz AT TIME ZONE 'America/Bogota',
-       (d->>'inicio_real')::timestamptz AT TIME ZONE 'America/Bogota', (d->>'fin_real')::timestamptz AT TIME ZONE 'America/Bogota',
-       NULL, (d->>'horas_ejecutadas')::numeric, NULL, NULL, NULL, (d->>'valor_total_horas')::numeric, NULL,
-       coalesce(p.prioridad, 0), l.recibido_en, l.sistema_origen
-FROM raw.json_turnos_allocator r
 CROSS JOIN LATERAL (SELECT r.datos AS d) x
 JOIN dw.meta_lote l ON l.lote_id = r.lote_id AND l.estado_carga NOT IN ('REEMPLAZADO', 'RECHAZADO')
 LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id;

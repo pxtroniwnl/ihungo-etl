@@ -17,20 +17,6 @@ WITH w AS (
   JOIN dw.meta_lote l ON l.lote_id = r.lote_id AND l.estado_carga NOT IN ('REEMPLAZADO', 'RECHAZADO')
   LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id
   WHERE util.limpio(r.datos->>'tipo_de_orden') IS DISTINCT FROM 'DISPONIBILIDAD'   -- esas filas son turnos, no pedidos
-), j AS (
-  -- Lotes JSON que llegan por contrato (contracts/pedidos_wuala.v1.json). Códigos externos se traducen con map_codigo_fuente.
-  SELECT r.lote_id, r.hoja, r.fila, 'raw.json_pedidos_wuala'::text AS tabla_raw, r.datos AS d, l.recibido_en, l.sistema_origen,
-         coalesce(p.prioridad, 0) AS prioridad,
-         util.cliente(r.datos->>'cod_comercio', NULL) AS cliente,
-         (SELECT pd.codigo_pdv FROM dw.map_codigo_fuente m JOIN dw.dim_pdv pd ON pd.pdv_id = m.id_interno
-           WHERE m.entidad = 'PDV' AND m.sistema_origen = l.sistema_origen AND m.codigo_externo = r.datos->>'codigo_pdv'
-             AND m.vigente_hasta IS NULL LIMIT 1) AS pdv_mapeado,
-         (SELECT a.cedula_hash FROM dw.map_codigo_fuente m JOIN dw.dim_asociado a ON a.asociado_id = m.id_interno
-           WHERE m.entidad = 'ASOCIADO' AND m.sistema_origen = l.sistema_origen AND m.codigo_externo = r.datos->>'id_domiciliario'
-             AND m.vigente_hasta IS NULL LIMIT 1) AS cedula_hash
-  FROM raw.json_pedidos_wuala r
-  JOIN dw.meta_lote l ON l.lote_id = r.lote_id AND l.estado_carga NOT IN ('REEMPLAZADO', 'RECHAZADO')
-  LEFT JOIN control.lote_prioridad p ON p.lote_id = r.lote_id
 )
 SELECT w.lote_id, w.hoja, w.fila, w.tabla_raw,
        upper(trim(regexp_replace(d->>'codigo_pedido', '\.0$', ''))) AS codigo_pedido,
@@ -91,25 +77,5 @@ SELECT e.lote_id, e.hoja, e.fila, e.tabla_raw,
        NULL, NULL, NULL, NULL, NULL,
        coalesce(util.fecha(d->>'fecha_de_fin'), util.fecha(d->>'fecha_de_inicio')),
        e.prioridad, e.recibido_en, e.sistema_origen
-FROM e
-UNION ALL
-SELECT j.lote_id, j.hoja, j.fila, j.tabla_raw,
-       upper(trim(d->>'codigo_pedido')), 'API', j.cliente,
-       coalesce(j.pdv_mapeado, util.clave_pdv(j.cliente, d->>'codigo_pdv')), util.limpio(d->>'nombre_tienda'),
-       util.limpio(d->>'ciudad'), util.programa(NULL, d->>'nombre_tienda'),
-       coalesce(d->>'servicio', 'MOTO'),
-       -- contrato 1.1.0: la plataforma de liquidación manda la cédula seudonimizada (mismo HMAC que util.hash_cedula)
-       NULL, coalesce(j.cedula_hash, d->>'cedula_hash_domiciliario'), NULL, NULL, d->>'cedula_hash_alistador', NULL,
-       NULL, (d->>'creado_en')::timestamptz AT TIME ZONE 'America/Bogota',
-       (d->>'inicio_picking')::timestamptz AT TIME ZONE 'America/Bogota', (d->>'fin_picking')::timestamptz AT TIME ZONE 'America/Bogota',
-       (d->>'inicio_tracking')::timestamptz AT TIME ZONE 'America/Bogota', (d->>'entregado_en')::timestamptz AT TIME ZONE 'America/Bogota',
-       (d->>'promesa_en')::timestamptz AT TIME ZONE 'America/Bogota',
-       round(extract(epoch FROM (d->>'entregado_en')::timestamptz - (d->>'creado_en')::timestamptz)::numeric / 60, 2),
-       NULL, NULL, NULL, left(d->>'metodo_pago', 20),
-       (d->>'km_recorridos')::numeric, (d->>'cant_items')::numeric, NULL,
-       d->>'estado' = 'CANCELADO', false, false,
-       NULL, NULL, NULL, NULL, (d->>'valor_a_cobrar')::numeric,
-       ((d->>'creado_en')::timestamptz AT TIME ZONE 'America/Bogota')::date,
-       j.prioridad, j.recibido_en, j.sistema_origen
-FROM j;
+FROM e;
 CREATE INDEX ON stg.pedido (codigo_pedido);

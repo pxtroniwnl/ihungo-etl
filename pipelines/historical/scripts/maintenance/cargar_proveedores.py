@@ -16,8 +16,8 @@ from pathlib import Path
 
 from python_calamine import CalamineWorkbook
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ_REPO / "src"))
+RAIZ_PIPELINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_PIPELINE / "src"))
 from ihungo_etl import config, db  # noqa: E402
 from ihungo_etl.normalizar import columna  # noqa: E402
 
@@ -61,7 +61,7 @@ def cliente(comercio: str) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("ruta", nargs="?", default=str(RAIZ_REPO / "TIENDAS POR PROVEEDOR.xlsx"))
+    ap.add_argument("ruta", nargs="?", default=str(RAIZ_PIPELINE / "TIENDAS POR PROVEEDOR.xlsx"))
     ap.add_argument("--desde", default=dt.date.today().isoformat())
     ap.add_argument("--simular", action="store_true", help="calcula y reporta sin guardar")
     a = ap.parse_args()

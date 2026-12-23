@@ -11,6 +11,15 @@ from .config import RAIZ_PIPELINE, RAIZ_REPO
 DIRS_SQL = (RAIZ_REPO / "sql", RAIZ_PIPELINE / "sql")
 
 
+def exigir_solo_historico(con):
+    """Frena si la base ya tiene lotes de otro pipeline: la transformación histórica recalcula dw.fact_* completas
+    solo con los Excel, así que borraría esos datos."""
+    ajenos = con.execute("SELECT count(*) FROM dw.meta_lote WHERE tipo_fuente IS DISTINCT FROM 'EXCEL'").fetchone()[0]
+    if ajenos:
+        raise SystemExit(f"FRENO: la base tiene {ajenos} lotes que no son del histórico (tipo_fuente distinto de EXCEL). "
+                         "Este pipeline los borraría de dw. No se hizo ningún cambio en los datos.")
+
+
 def _todos_sql():
     return (p for d in DIRS_SQL for p in d.rglob("*.sql"))
 

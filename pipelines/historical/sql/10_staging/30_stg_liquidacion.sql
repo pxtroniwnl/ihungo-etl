@@ -1,9 +1,4 @@
 -- Paso 3: liquidación tipada (todas las variantes de archivo a un solo formato)
--- La tabla de la plataforma solo existe cuando la plataforma ha publicado; se crea vacía para que el paso corra igual
-CREATE TABLE IF NOT EXISTS raw.json_liquidacion_plataforma (
-  lote_id integer NOT NULL REFERENCES dw.meta_lote(lote_id) ON DELETE CASCADE,
-  hoja varchar(120) NOT NULL, fila integer NOT NULL, datos jsonb NOT NULL,
-  PRIMARY KEY (lote_id, hoja, fila));
 -- Totales por persona del pago quincenal ene-feb 2024 (familias liq_2024_total_*); vacía si aún no se extrajo
 CREATE TABLE IF NOT EXISTS raw.liq_quincenal_2024_total (
   lote_id integer NOT NULL REFERENCES dw.meta_lote(lote_id) ON DELETE CASCADE,
@@ -64,25 +59,14 @@ WITH base AS (
                   util.num(coalesce(d->>'neto_a_pagar', d->>'total_a_pagar', d->>'valor_a_pagar',
                                     d->>'suma_de_total_garantizado_alistador', d->>'valor_a_pagar_alistadores')) AS valor) t
   WHERE t.valor > 0
-  UNION ALL
-  -- Liquidación aprobada por la plataforma (contracts/liquidacion_plataforma.v1.json): trae cedula_hash, no la cédula
-  SELECT r.lote_id, r.hoja, r.fila, 'raw.json_liquidacion_plataforma', d,
-         NULL, NULL, (d->>'fecha')::date, d->>'punto_venta', d->>'ciudad', d->>'regional', d->>'cod_centro_costo',
-         d->>'comercio', d->>'servicio', d->>'tipo_dia',
-         (d->>'horas')::numeric, (d->>'cant_pedidos')::numeric, (d->>'valor_horas')::numeric, (d->>'valor_pedidos')::numeric,
-         (d->>'valor_especiales')::numeric, d->>'definicion', (d->>'valor_pagado')::numeric, NULL, NULL
-  FROM raw.json_liquidacion_plataforma r, LATERAL (SELECT r.datos AS d) x
 )
 SELECT b.lote_id, b.hoja, b.fila, b.tabla_raw,
-       util.cedula(b.ced) AS cedula, coalesce(util.hash_cedula(b.ced), b.d->>'cedula_hash') AS cedula_hash, util.limpio(b.nom) AS nombre,
+       util.cedula(b.ced) AS cedula, util.hash_cedula(b.ced) AS cedula_hash, util.limpio(b.nom) AS nombre,
        b.fecha, util.cliente(b.comercio, l.ubicacion, b.pdv_txt) AS cliente,
        util.clave_pdv(util.cliente(b.comercio, l.ubicacion, b.pdv_txt), b.pdv_txt) AS codigo_pdv, util.limpio(b.pdv_txt) AS pdv_texto,
        util.limpio(b.ciudad) AS ciudad, util.limpio(b.regional) AS regional, util.cedula(b.ccostos) AS cod_centro_costos,
        util.servicio(b.serv) AS servicio,
-       -- La plataforma dice el grupo de pago; el resto de fuentes lo deduce de la carpeta del archivo
-       coalesce(CASE b.d->>'grupo_pago' WHEN 'OLIMPICA_360' THEN 'OLIMPICA_360' WHEN 'SEMANAL_EJE_OCC' THEN 'EJE_OCCIDENTE'
-                                        WHEN 'RESTAURANTES' THEN 'RESTAURANTES' END,
-                util.programa(l.ubicacion, b.pdv_txt)) AS programa,
+       util.programa(l.ubicacion, b.pdv_txt) AS programa,
        b.tipo_dia, b.horas, b.cant_pedidos, b.valor_horas, b.valor_pedidos, b.valor_especiales,
        b.definicion, b.valor_pagado, b.garantizado,
        (b.tabla_raw <> 'raw.liq_quincenal' AND b.fecha IS NULL AND b.valor_pagado IS NOT NULL) AS es_subtotal,

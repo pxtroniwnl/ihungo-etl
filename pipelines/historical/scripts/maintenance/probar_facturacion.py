@@ -7,8 +7,8 @@ Uso:  .venv\\Scripts\\python.exe scripts\\maintenance\\probar_facturacion.py
 import sys
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ_REPO / "src"))
+RAIZ_PIPELINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_PIPELINE / "src"))
 from ihungo_etl import config, db  # noqa: E402
 
 
@@ -21,6 +21,7 @@ def main():
     config.cargar_env()
     cfg = config.cargar()
     con = db.conectar()
+    db.exigir_solo_historico(con)
     corrida = con.execute("SELECT max(corrida_id) FROM control.corrida").fetchone()[0]
     params = {"corrida_id": corrida, "max_pct_cuarentena": cfg.calidad["max_pct_cuarentena_lote"],
               "tolerancia_cop": cfg.calidad["tolerancia_conciliacion_cop"],

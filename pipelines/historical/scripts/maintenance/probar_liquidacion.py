@@ -8,12 +8,12 @@ import sys
 import time
 from pathlib import Path
 
-RAIZ_REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(RAIZ_REPO / "src"))
+RAIZ_PIPELINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ_PIPELINE / "src"))
 from ihungo_etl import config, db  # noqa: E402
 
 TABLAS_LIQ = ("'raw.liq_quincenal', 'raw.liq_quincenal_2024_domi', 'raw.liq_quincenal_2024_alis', "
-              "'raw.liq_quincenal_2024_total', 'raw.json_liquidacion_plataforma'")
+              "'raw.liq_quincenal_2024_total'")
 
 
 def reemplazar(sql: str, params: dict) -> str:
@@ -42,6 +42,7 @@ def main():
     config.cargar_env()
     cfg = config.cargar()
     con = db.conectar()
+    db.exigir_solo_historico(con)
     corrida = con.execute("SELECT max(corrida_id) FROM control.corrida").fetchone()[0]
     params = {"corrida_id": corrida, "max_pct_cuarentena": cfg.calidad["max_pct_cuarentena_lote"],
               "tolerancia_cop": cfg.calidad["tolerancia_conciliacion_cop"],

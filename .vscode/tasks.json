@@ -42,12 +42,6 @@
       "problemMatcher": []
     },
     {
-      "label": "Recibir lote JSON",
-      "type": "shell",
-      "command": "pipelines\\historical\\.venv\\Scripts\\ihungo-etl.exe recibir-json \"${input:archivoJson}\" --contrato ${input:contrato} --transformar",
-      "problemMatcher": []
-    },
-    {
       "label": "Levantar PostgreSQL (Docker)",
       "type": "shell",
       "command": "docker compose up -d",
@@ -90,9 +84,5 @@
       "command": "pipelines\\historical\\.venv\\Scripts\\ihungo-etl.exe iniciar-base --forzar",
       "problemMatcher": []
     }
-  ],
-  "inputs": [
-    { "id": "archivoJson", "type": "promptString", "description": "Ruta del lote JSON", "default": "C:\\ihungo-etl\\entrada\\lote.json" },
-    { "id": "contrato", "type": "pickString", "description": "Contrato", "options": ["pedidos_wuala"], "default": "pedidos_wuala" }
   ]
 }
